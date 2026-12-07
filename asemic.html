@@ -1,0 +1,3248 @@
+<!doctype html>
+<html lang="en" data-asemic-png-export>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asemic writing generator</title>
+    <meta
+      name="description"
+      content="Generate invented handwriting in different styles."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        background-color: var(
+          --background,
+          var(
+            --color-background-primary,
+            light-dark(rgb(255 255 255), rgb(24 24 24))
+          )
+        ) !important;
+
+        /* Agent-facing contract; keep in sync with SKILL.md. */
+        --background: var(
+          --color-background-primary,
+          light-dark(rgb(255 255 255), rgb(24 24 24))
+        );
+        --foreground: var(
+          --color-text-primary,
+          light-dark(rgb(26 28 31), rgb(255 255 255))
+        );
+        --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+        --card-foreground: var(
+          --color-text-primary,
+          light-dark(rgb(26 28 31), rgb(255 255 255))
+        );
+        --popover: var(
+          --color-background-secondary,
+          light-dark(rgb(255 255 255), rgb(45 45 45))
+        );
+        --popover-foreground: var(
+          --color-text-primary,
+          light-dark(rgb(26 28 31), rgb(255 255 255))
+        );
+        --primary: var(
+          --color-text-info,
+          light-dark(rgb(51 156 255), rgb(131 195 255))
+        );
+        --primary-foreground: var(
+          --color-text-inverse,
+          light-dark(rgb(255 255 255), rgb(13 13 13))
+        );
+        --secondary: var(
+          --color-background-secondary,
+          light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+        );
+        --secondary-foreground: var(
+          --color-text-primary,
+          light-dark(rgb(26 28 31), rgb(255 255 255))
+        );
+        --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+        --muted-foreground: var(
+          --color-text-secondary,
+          light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+        );
+        --accent: var(
+          --color-background-info,
+          light-dark(rgb(229 242 255), rgb(13 39 63))
+        );
+        --accent-foreground: var(
+          --color-text-info,
+          light-dark(rgb(51 156 255), rgb(131 195 255))
+        );
+        --destructive: var(
+          --color-text-warning,
+          light-dark(rgb(226 85 7), rgb(255 133 73))
+        );
+        --border: var(
+          --color-border-secondary,
+          light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+        );
+        --input: var(
+          --color-border-primary,
+          light-dark(
+            rgb(26 28 31 / 11.8%),
+            color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+          )
+        );
+        --ring: var(
+          --color-ring-primary,
+          light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+        );
+        --font-size-base: var(--font-text-md-size, 16px);
+        --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+        --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+        --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+        --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+        --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+        --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+        --viz-series-1: light-dark(rgb(51 156 255), rgb(131 195 255));
+        --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+        --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+        --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+        --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+        --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+        /* Internal implementation variables; not part of the agent contract. */
+        --font-sans:
+          -apple-system-body, ui-sans-serif, -apple-system, system-ui,
+          "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif,
+          "Segoe UI Emoji", "Segoe UI Symbol";
+        --font-mono:
+          ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+          "Liberation Mono", monospace;
+        --font-size-normal: max(11px, var(--font-size-base));
+        --font-size-tooltip: calc(var(--font-size-base) - 1px);
+        --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+        --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+        --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+        --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+        --font-weight-normal: 400;
+        --font-weight-medium: 500;
+        --icon-size: 16px;
+        --line-height-normal: calc(var(--font-size-normal) * 1.5);
+        --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+        --line-height-small: calc(var(--font-size-small) + 4px);
+        --corner-shape: round;
+        --radius: var(--border-radius-lg, 8px);
+        --radius-sm: calc(var(--radius) * 0.5);
+        --radius-md: calc(var(--radius) * 0.75);
+        --radius-lg: var(--radius);
+        --radius-2xl: calc(var(--radius) * 2);
+        --radius-full: 9999px;
+        --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+        --checkmark-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z'/%3E%3C/svg%3E");
+
+        /* Legacy aliases; not part of the current agent contract. */
+        --viz-bg: transparent;
+        --viz-panel: var(--card);
+        --viz-border: var(--border);
+        --viz-text: var(--foreground);
+        --viz-muted: var(--muted-foreground);
+        --viz-accent: var(--primary);
+        --viz-accent-text: var(--primary-foreground);
+        --viz-accent-bg: var(--accent);
+        --viz-font-size: var(--font-size-base);
+        --viz-warning: var(--destructive);
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html > body {
+        /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+        --color-background-primary: var(
+          --background,
+          light-dark(rgb(255 255 255), rgb(24 24 24))
+        );
+        --color-text-primary: var(
+          --foreground,
+          light-dark(rgb(26 28 31), rgb(255 255 255))
+        );
+        --color-border-secondary: var(
+          --border,
+          light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+        );
+
+        margin: 0;
+        padding: var(--visualize-paint-gutter, 0px);
+        color: var(--foreground);
+        background: transparent !important;
+        font-family: var(--font-sans) !important;
+        -webkit-font-smoothing: antialiased;
+        font-size: var(--font-size-base);
+        line-height: calc(var(--font-size-base) * 1.625);
+        font-weight: var(--font-weight-normal);
+      }
+
+      .cursor-interaction {
+        cursor: var(--cursor-interaction, pointer);
+      }
+
+      a {
+        color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+        cursor: var(--cursor-interaction, pointer);
+        text-decoration: none;
+        text-underline-offset: 2px;
+        font-weight: inherit;
+      }
+
+      a:is(:hover, :focus-visible) {
+        text-decoration-line: underline;
+        text-decoration-style: dashed;
+        text-decoration-thickness: 0.5px;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      p {
+        margin-block: 0;
+      }
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      li,
+      .table {
+        font-family: var(--font-sans);
+      }
+
+      h1 {
+        font-size: calc(var(--font-size-base) * 1.5);
+        line-height: 1.3333333333;
+      }
+
+      h2 {
+        font-size: calc(var(--font-size-base) * 1.25);
+        line-height: 1.4;
+      }
+      h3 {
+        font-size: calc(var(--font-size-base) * 1.125);
+        line-height: 1.5555555556;
+      }
+      h4 {
+        font-size: var(--font-size-base);
+        line-height: 1.5;
+      }
+      h5,
+      h6 {
+        font-size: var(--font-size-base);
+        line-height: calc(var(--font-size-base) * 1.625);
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      b,
+      strong,
+      th {
+        font-weight: 600;
+      }
+
+      code:not(pre code) {
+        display: inline;
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        corner-shape: var(--corner-shape);
+        background: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        overflow-wrap: anywhere;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        word-break: break-word;
+      }
+      pre,
+      pre code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 20px;
+      }
+
+      .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+
+      .table {
+        width: 100%;
+        color: var(--foreground);
+        font: inherit;
+        text-align: start;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: calc(var(--font-size-base) * 0.875);
+        line-height: calc(var(--font-size-base) * 1.625);
+        font-family: var(--font-sans);
+      }
+
+      .table :is(th, td) {
+        padding-block: 10px;
+        padding-inline: 0 24px;
+        overflow-wrap: anywhere;
+        border-bottom: 1px solid var(--border);
+        text-align: start;
+        vertical-align: top;
+        border-bottom-color: color-mix(
+          in srgb,
+          var(--foreground) 5%,
+          transparent
+        );
+      }
+      .table :is(th, td):not(:last-child) {
+        padding-inline-end: calc(var(--font-size-base) * 1.5);
+      }
+
+      .table-responsive > .table :is(th, td) {
+        overflow-wrap: break-word;
+      }
+
+      .table :is(th, td):last-child {
+        padding-inline-end: 0;
+      }
+
+      .table :is(caption, thead th) {
+        font-weight: 600;
+      }
+
+      .table thead :is(th, td) {
+        border-bottom-color: var(--border-strong, var(--input));
+        padding-block: calc(var(--font-size-base) / 2);
+        line-height: var(--font-size-base);
+      }
+
+      .table tbody tr:last-child :is(th, td) {
+        border-bottom: 0;
+      }
+      .table tbody :is(th, td) {
+        padding-block: calc(var(--font-size-base) * 0.625);
+      }
+
+      .table.table-sm :is(th, td) {
+        padding-block: 8px;
+      }
+
+      .table.table-sm :is(th, td):not(:last-child) {
+        padding-inline-end: 16px;
+      }
+
+      .table :is(.text-end, [align="right"]) {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .table :is(.text-center, [align="center"]) {
+        text-align: center;
+      }
+
+      .table .text-nowrap {
+        white-space: nowrap;
+      }
+
+      #widget {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        padding: 0;
+        background: transparent !important;
+      }
+
+      .card {
+        min-width: 0;
+        padding: 12px;
+        overflow: hidden;
+        overflow-wrap: break-word;
+        border-radius: var(--radius-2xl);
+        corner-shape: var(--corner-shape);
+        color: var(--card-foreground);
+        background: var(--card);
+      }
+
+      .widget {
+        min-width: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-lg);
+        corner-shape: var(--corner-shape);
+        box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+        color: var(--foreground);
+        background: var(--background);
+      }
+
+      #widget > :not(.card, .widget, .progress) {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .tooltip {
+        position: fixed;
+        z-index: 50;
+        top: 0;
+        left: 0;
+        width: max-content;
+        max-width: min(
+          20rem,
+          var(--tooltip-available-width, calc(100vw - 10px)),
+          calc(100vw - 10px)
+        );
+        max-height: min(
+          var(--tooltip-available-height, calc(100vh - 10px)),
+          calc(100vh - 10px)
+        );
+        border: 1px solid var(--border);
+        corner-shape: var(--corner-shape);
+        overflow-wrap: break-word;
+        white-space: normal;
+        pointer-events: none;
+        user-select: none;
+        font-family: var(--font-sans);
+        padding: 5px 12px;
+        border-color: color-mix(
+          in oklab,
+          light-dark(var(--primary-foreground), var(--foreground)) 5%,
+          transparent
+        );
+        border-radius: var(--radius-2xl);
+        color: light-dark(var(--primary-foreground), var(--foreground));
+        background: light-dark(var(--foreground), var(--popover));
+        box-shadow: 0 8px 18px rgb(15 23 42 / 20%);
+        letter-spacing: -0.15px;
+        font-size: calc(var(--font-size-base) * 14 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+        font-weight: 600;
+        line-height: 18px;
+        text-align: center;
+      }
+
+      .viz-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+        gap: 10px;
+      }
+
+      .viz-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .viz-stat-value {
+        font-size: var(--font-size-h2);
+        font-weight: var(--font-weight-medium);
+        line-height: 1.25;
+      }
+
+      .viz-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      hr {
+        width: 100%;
+        height: 1px;
+        margin-block: 6px;
+        border: 0;
+        background: var(--border);
+      }
+
+      .nav {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .progress {
+        display: flex;
+        height: 8px;
+        margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: var(--muted);
+      }
+
+      .progress-bar:only-child {
+        border-radius: var(--radius-full);
+      }
+
+      .progress-bar {
+        height: 100%;
+        flex-shrink: 0;
+        border: 0;
+        background: var(--viz-series-1);
+      }
+
+      .viz-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        color: color-mix(
+          in srgb,
+          var(--foreground) 40%,
+          var(--muted-foreground)
+        );
+        background: color-mix(in srgb, var(--foreground) 5%, transparent);
+        font-family: var(--font-sans);
+        font-size: calc(var(--font-size-base) * 14 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+        font-weight: var(--font-weight-normal);
+        line-height: 1;
+      }
+
+      small,
+      .text-small {
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+      }
+
+      .text-muted {
+        color: var(--muted-foreground);
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .viz-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .viz-controls > .form-label {
+        display: grid;
+        min-width: min(100%, 260px);
+        flex: 1 1 280px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 2px 12px;
+        margin-bottom: 0;
+      }
+
+      .viz-controls
+        > .form-label
+        > :is(.form-control, .form-range, .form-select) {
+        grid-column: 1 / -1;
+      }
+
+      .btn,
+      .nav-link,
+      .form-check-input,
+      .form-control,
+      .form-range,
+      .form-select {
+        font: inherit;
+      }
+
+      /* Match inline alignment without overriding a containing flex or grid layout. */
+      .btn,
+      .nav-link,
+      .form-control,
+      .form-select,
+      .form-range,
+      .form-check {
+        vertical-align: middle;
+      }
+
+      .btn,
+      .nav-link {
+        --btn-size: calc(12px + 2 * var(--control-spacing, 12px));
+        appearance: button;
+        display: inline-flex;
+        inline-size: fit-content;
+        max-inline-size: 100%;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        margin: 0;
+        padding: 0 8px;
+        -webkit-app-region: no-drag;
+        border: 1px solid var(--input);
+        corner-shape: var(--corner-shape);
+        cursor: var(--cursor-interaction, pointer);
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+        user-select: none;
+        -webkit-font-smoothing: inherit;
+        font-family: var(--font-sans);
+        height: fit-content;
+        min-height: var(--btn-size);
+        padding-inline: var(--control-spacing, 12px);
+        border-color: transparent;
+        border-radius: var(--radius-full);
+        color: var(--foreground);
+        background: color-mix(in srgb, var(--foreground) 5%, transparent);
+        font-size: calc(var(--font-size-base) * 14 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+        font-weight: var(--font-weight-normal);
+        line-height: 18px;
+      }
+
+      .btn {
+        border-color: var(--border);
+        color: var(--secondary-foreground);
+        background: var(--secondary);
+      }
+
+      /* Codex Button size="compact"; appearance stays with the button variant. */
+      .btn-sm {
+        --btn-size: 24px;
+        padding-inline: 8px;
+        font-size: calc(var(--font-size-base) * 12 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 12 / 16), 1px);
+        line-height: 16px;
+      }
+
+      .btn:is(.btn-block, .viz-tile) {
+        inline-size: 100%;
+      }
+
+      .btn.viz-tile {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      a.btn {
+        cursor: var(--cursor-interaction, pointer);
+        text-decoration: none;
+      }
+
+      .btn:not(:disabled):hover {
+        background: light-dark(
+          color-mix(in srgb, var(--foreground) 5.5%, transparent),
+          color-mix(in srgb, var(--foreground) 8%, transparent)
+        );
+      }
+
+      .nav-link:not(:disabled):not([aria-disabled="true"]):hover {
+        background: color-mix(in srgb, var(--foreground) 10%, transparent);
+      }
+
+      .btn-primary {
+        border-color: var(--border);
+        color: var(--primary-foreground);
+        background: var(--foreground);
+        background-clip: border-box;
+      }
+
+      .btn-primary .text-muted {
+        color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+      }
+
+      .btn-primary:not(:disabled):hover {
+        background: color-mix(in srgb, var(--foreground) 80%, transparent);
+        background-clip: border-box;
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        color: var(--muted-foreground);
+        background: transparent;
+      }
+
+      .btn-ghost:not(:disabled):hover {
+        color: var(--muted-foreground);
+        background: light-dark(
+          color-mix(in srgb, var(--foreground) 5.5%, transparent),
+          color-mix(in srgb, var(--foreground) 8%, transparent)
+        );
+      }
+
+      .nav-pills .nav-link {
+        min-width: 0;
+        border-color: transparent;
+        color: var(--muted-foreground);
+        background: transparent;
+      }
+
+      .nav-justified .nav-link {
+        flex: 1 1 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      .nav-pills .nav-link.active {
+        color: var(--foreground);
+        background: var(--muted);
+      }
+
+      /* Shared preview chrome; product styles stay inside each variant. */
+      .viz-dotted-background {
+        background-image: radial-gradient(
+          circle,
+          color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+          transparent 0.8px
+        );
+        background-position: center;
+        background-size: 16px 16px;
+      }
+
+      .viz-carousel {
+        position: relative;
+        min-width: 0;
+      }
+
+      .viz-carousel:has(> .viz-carousel-controls) {
+        min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+        padding-bottom: 60px;
+      }
+
+      .viz-carousel > [data-variant][hidden] {
+        display: none !important;
+      }
+
+      .viz-carousel > [data-variant] {
+        isolation: isolate;
+      }
+
+      .viz-carousel-controls {
+        --viz-carousel-hover: light-dark(
+          color-mix(in srgb, var(--foreground) 5.4%, transparent),
+          color-mix(in srgb, var(--foreground) 7.8%, transparent)
+        );
+        position: absolute;
+        z-index: 2;
+        bottom: 8px;
+        left: 50%;
+        display: flex;
+        width: max-content;
+        /* Leave room for the host's design-controls launcher at the trailing edge. */
+        max-width: calc(100% - 96px);
+        align-items: center;
+        gap: 0;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        color: var(--foreground);
+        background: var(--background);
+        font-family: var(--font-sans);
+        /* Match the settings dropdown chrome independently of the content font size. */
+        font-size: 13px;
+        font-weight: var(--font-weight-normal);
+        line-height: 18px;
+        transform: translateX(-50%);
+        user-select: none;
+      }
+
+      /* Keep authored mockup button styles out of the shared carousel chrome. */
+      .viz-carousel-controls button,
+      .viz-carousel-picker > summary {
+        display: flex !important;
+        height: auto !important;
+        min-height: 30px;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px;
+        padding: 0 6px !important;
+        -webkit-app-region: no-drag;
+        border: 0 !important;
+        border-radius: 14px !important;
+        color: inherit !important;
+        background: transparent !important;
+        font: inherit !important;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .viz-carousel-controls > button,
+      .viz-carousel-picker > summary {
+        position: relative;
+        isolation: isolate;
+      }
+
+      .viz-carousel-controls > button {
+        --icon-size: 16px;
+        width: 30px !important;
+        padding: 0 !important;
+      }
+
+      .viz-carousel-picker > summary {
+        padding-inline: 12px !important;
+      }
+
+      .viz-carousel-controls .viz-carousel-caret {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        margin: 0;
+        color: inherit;
+        transform: rotate(180deg);
+      }
+
+      .viz-carousel-controls > button > svg,
+      .viz-carousel-controls .viz-carousel-caret,
+      .viz-carousel-count {
+        opacity: 0.5;
+      }
+
+      .viz-carousel-controls > button::before,
+      .viz-carousel-picker > summary::before {
+        position: absolute;
+        z-index: -1;
+        inset: 3px;
+        border-radius: 12px;
+        content: "";
+        pointer-events: none;
+      }
+
+      .viz-carousel-controls > button:hover::before,
+      .viz-carousel-picker > summary:hover::before {
+        background: var(--viz-carousel-hover);
+      }
+
+      .viz-carousel-controls > button,
+      .viz-carousel-controls [data-lucide],
+      .viz-carousel-controls .lucide {
+        flex-shrink: 0;
+      }
+
+      .viz-carousel-picker {
+        min-width: 0;
+      }
+
+      .viz-carousel-picker > summary {
+        min-width: 0;
+        list-style: none;
+      }
+
+      .viz-carousel-picker > summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .viz-carousel-count {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
+      .viz-carousel-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .viz-carousel-options {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 4px);
+        left: 0;
+        display: flex;
+        max-height: 240px;
+        flex-direction: column;
+        gap: 2px;
+        overflow: auto;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--background);
+        box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+      }
+
+      .viz-carousel-options > button {
+        border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+        width: 100% !important;
+        min-height: 28px;
+        justify-content: flex-start !important;
+        padding: 4px 8px !important;
+        font-size: var(--font-size-small) !important;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .viz-carousel-options > [aria-current="true"],
+      .viz-carousel-options > button:hover {
+        background: var(--viz-carousel-hover) !important;
+      }
+
+      .btn:disabled,
+      .nav-link:disabled,
+      .nav-link[aria-disabled="true"] {
+        cursor: not-allowed;
+        opacity: 0.4;
+      }
+
+      [data-lucide] {
+        stroke-width: 1.6;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--foreground);
+      }
+
+      .form-control {
+        display: block;
+        width: 100%;
+        padding: 0 8px;
+        outline: none;
+        border: 1px solid var(--input);
+        corner-shape: var(--corner-shape);
+        color: var(--foreground);
+        font-family: var(--font-sans);
+        height: calc(12px + 2 * var(--control-spacing, 12px));
+        min-height: calc(12px + 2 * var(--control-spacing, 12px));
+        padding-inline: calc(4px + var(--control-spacing, 12px) / 2);
+        border-color: var(--input);
+        border-radius: var(--radius-md);
+        background: color-mix(in srgb, var(--popover) 96%, transparent);
+        font-size: calc(var(--font-size-base) * 14 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+        font-weight: var(--font-weight-normal);
+        line-height: 1.4285714286;
+      }
+      .form-control:is(
+        [type="file"],
+        [type="date"],
+        [type="datetime-local"],
+        [type="month"],
+        [type="week"],
+        [type="color"]
+      ) {
+        height: calc(12px + 2 * var(--control-spacing, 12px));
+        min-height: calc(12px + 2 * var(--control-spacing, 12px));
+        line-height: 18px;
+      }
+      .form-control:is(
+        [type="date"],
+        [type="datetime-local"],
+        [type="month"],
+        [type="week"]
+      ) {
+        padding-inline: var(--control-spacing, 12px);
+      }
+
+      .form-control::placeholder {
+        color: var(--muted-foreground);
+      }
+
+      .form-control[type="file"] {
+        overflow: hidden;
+        cursor: var(--cursor-interaction, pointer);
+        padding: 0;
+      }
+
+      .form-control[type="file"]::file-selector-button {
+        padding: 0 8px;
+        border: 0;
+        border-right: 1px solid var(--input);
+        color: var(--secondary-foreground);
+        background: var(--secondary);
+        cursor: inherit;
+        font: inherit;
+        min-height: calc(10px + 2 * var(--control-spacing, 12px));
+        padding-inline: var(--control-spacing, 12px);
+        margin-inline-end: var(--control-spacing, 12px);
+      }
+
+      .form-control[type="file"]:not(:disabled):hover::file-selector-button {
+        background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+      }
+
+      .form-control-color[type="color"] {
+        width: 40px;
+        height: calc(12px + 2 * var(--control-spacing, 12px));
+        padding: 3px;
+        cursor: var(--cursor-interaction, pointer);
+      }
+
+      .form-control-color[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+
+      .form-control-color[type="color"]::-webkit-color-swatch {
+        border: 0;
+        border-radius: calc(var(--radius-lg) - 4px);
+        corner-shape: var(--corner-shape);
+      }
+
+      textarea.form-control {
+        height: auto;
+        resize: vertical;
+        min-height: 96px;
+        padding: 8px 10px;
+      }
+
+      .form-control:focus-visible {
+        border-color: var(--ring);
+        box-shadow: none;
+      }
+      .form-control:disabled {
+        color: var(--muted-foreground);
+        background: color-mix(in srgb, var(--foreground) 5%, transparent);
+        opacity: 1;
+      }
+      .form-control[aria-invalid="true"] {
+        border-color: var(--red);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+      }
+
+      .form-control:disabled,
+      .form-select:disabled {
+        cursor: not-allowed;
+      }
+
+      .form-select {
+        appearance: none;
+        display: block;
+        width: 100%;
+        height: fit-content;
+        min-height: calc(12px + 2 * var(--control-spacing, 12px));
+        margin: 0;
+        /* The secondary icon role is 14px at compact density and 16px at web density. */
+        --icon-size: calc(10px + var(--control-spacing, 12px) / 2);
+        /* Settings dropdowns retain a 12px inset and a 4px text-to-chevron gap. */
+        padding: 0 calc(16px + var(--icon-size)) 0 12px;
+        outline: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        corner-shape: var(--corner-shape);
+        color: var(--foreground);
+        background-color: var(--secondary);
+        background-image:
+          linear-gradient(
+            45deg,
+            transparent calc(50% - 0.6px),
+            var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+            transparent calc(50% + 0.6px)
+          ),
+          linear-gradient(
+            135deg,
+            transparent calc(50% - 0.6px),
+            var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+            transparent calc(50% + 0.6px)
+          );
+        background-position:
+          calc(100% - 12px - var(--icon-size) / 2) 50%,
+          calc(100% - 12px - var(--icon-size) * 0.18) 50%;
+        background-repeat: no-repeat;
+        background-size: calc(var(--icon-size) * 0.32)
+          calc(var(--icon-size) * 0.32);
+        cursor: var(--cursor-interaction, default);
+        font-size: calc(var(--font-size-base) * 14 / 16);
+        font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+        font-weight: var(--font-weight-normal);
+        line-height: 18px;
+      }
+
+      .form-select :is(option, optgroup) {
+        color: var(--popover-foreground);
+        background-color: var(--popover);
+      }
+
+      .form-select :is(option, optgroup):disabled {
+        color: var(--muted-foreground);
+      }
+
+      .form-select:not(:disabled):hover {
+        background-color: light-dark(
+          color-mix(in srgb, var(--foreground) 5.5%, transparent),
+          color-mix(in srgb, var(--foreground) 8%, transparent)
+        );
+      }
+
+      .form-select:focus-visible {
+        box-shadow: 0 0 0 2px var(--ring);
+      }
+      .form-select:disabled {
+        opacity: 0.4;
+      }
+
+      .form-check {
+        display: flex;
+        min-height: calc(12px + 2 * var(--control-spacing, 12px));
+        align-items: center;
+        gap: 6px;
+      }
+
+      .form-check-input {
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+        margin: 0;
+        border: 1px solid var(--input);
+        color: var(--primary-foreground);
+        background-color: transparent;
+        cursor: var(--cursor-interaction, default);
+        transition:
+          background-color 150ms,
+          border-color 150ms,
+          box-shadow 150ms;
+      }
+
+      .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+        corner-shape: round;
+        box-shadow: var(--shadow-sm);
+        position: relative;
+        width: calc(10px + var(--control-spacing, 12px) / 2);
+        height: calc(10px + var(--control-spacing, 12px) / 2);
+        border-color: var(--border-strong, var(--input));
+        border-radius: calc(var(--radius-sm) / 2);
+        background-color: transparent;
+        color: var(--foreground);
+      }
+
+      .form-check:not(.form-switch)
+        .form-check-input:not(:disabled):not(:checked):hover {
+        background-color: var(--card);
+      }
+
+      .form-check:not(.form-switch)
+        .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+        border-color: var(--border-strong, var(--input));
+        background-color: color-mix(in srgb, var(--popover) 96%, transparent);
+      }
+
+      .form-check:not(.form-switch)
+        .form-check-input[type="checkbox"]:checked::before {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: var(--primary-foreground);
+        content: "";
+        mask: var(--checkmark-image) center / 12px 12px no-repeat;
+        background-color: var(--foreground);
+      }
+      .form-check:not(.form-switch)
+        .form-check-input[type="checkbox"]:indeterminate::before {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 65%;
+        height: 6.65%;
+        margin: auto;
+        border-radius: var(--radius-full);
+        background: var(--foreground);
+        mask: none;
+        content: "";
+      }
+
+      .form-check-input[type="radio"] {
+        border-radius: var(--radius-full);
+        width: 16px;
+        height: 16px;
+        border: 0;
+        box-shadow: inset 0 0 0 1px var(--input);
+      }
+
+      .form-check-input[type="radio"]:checked {
+        border: 0;
+        background: radial-gradient(
+          circle,
+          var(--primary-foreground) 0 3px,
+          var(--foreground) 3px
+        );
+        box-shadow: none;
+      }
+
+      .form-check:not(.form-switch) .form-check-input:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .form-check:not(.form-switch)
+        .form-check-input[type="checkbox"]:focus-visible {
+        border-color: var(--ring);
+        outline: none;
+        box-shadow: 0 0 0 2px var(--ring);
+      }
+
+      .form-check:not(.form-switch) .form-check-input:disabled {
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+
+      .form-check:not(.form-switch)
+        .form-check-input:disabled
+        + .form-check-label {
+        cursor: not-allowed;
+      }
+      .form-check:not(.form-switch) .form-check-input[type="radio"]:disabled,
+      .form-check:not(.form-switch)
+        .form-check-input[type="radio"]:disabled
+        + .form-check-label {
+        opacity: 0.5;
+      }
+
+      .form-switch .form-check-input:disabled,
+      .form-switch .form-check-input:disabled + .form-check-label {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      .form-check-label {
+        color: var(--foreground);
+        cursor: var(--cursor-interaction, default);
+      }
+
+      .form-switch .form-check-input {
+        position: relative;
+        width: 32px;
+        height: 20px;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: var(--muted);
+        box-shadow: none;
+        transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+      }
+
+      .form-switch .form-check-input::before {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: 16px;
+        height: 16px;
+        box-sizing: border-box;
+        border: 1px solid
+          light-dark(var(--primary-foreground), var(--foreground));
+        border-radius: var(--radius-full);
+        box-shadow: var(--shadow-sm);
+        content: "";
+        transform: translate(2px, -50%);
+        transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+        border-color: #fff;
+        background: #fff;
+      }
+
+      .form-switch .form-check-input:checked {
+        background: var(--blue);
+      }
+
+      .form-switch .form-check-input:checked::before {
+        transform: translate(14px, -50%);
+      }
+
+      .form-switch .form-check-input:focus-visible {
+        box-shadow: 0 0 0 2px var(--ring);
+        outline: none;
+      }
+
+      .form-range {
+        appearance: none;
+        display: block;
+        width: 100%;
+        flex: 1;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        accent-color: var(--primary);
+        height: calc(12px + 2 * var(--control-spacing, 12px));
+        min-height: calc(12px + 2 * var(--control-spacing, 12px));
+        outline: none;
+        border-radius: var(--radius-full);
+        color: var(--foreground);
+        background: transparent;
+      }
+
+      .form-range::-webkit-slider-runnable-track {
+        background: var(--form-range-track, var(--border));
+        height: 2px;
+        border-radius: var(--radius-full);
+      }
+
+      .form-range::-webkit-slider-thumb {
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        margin-top: -9px;
+        border-color: transparent;
+        background: currentColor;
+        box-shadow: var(--shadow-sm);
+      }
+
+      /* Outline the native track and thumb, preserving the larger input hit area. */
+      .form-range:focus-visible::-webkit-slider-runnable-track {
+        outline: 2px auto Highlight;
+        outline-color: -webkit-focus-ring-color;
+      }
+
+      .form-range::-moz-range-track {
+        background: var(--form-range-track, var(--border));
+        height: 2px;
+        border-radius: var(--radius-full);
+      }
+
+      .form-range::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        border-color: transparent;
+        background: currentColor;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .form-range:focus-visible::-moz-range-thumb {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+
+      .form-range:disabled {
+        opacity: 1;
+        cursor: default;
+      }
+
+      .btn:not(.btn-primary, .viz-tile):is(
+          [aria-pressed="true"],
+          [aria-selected="true"],
+          .is-selected
+        ) {
+        border-color: transparent;
+        color: var(--primary-foreground);
+        background: var(--blue);
+      }
+
+      .btn.viz-tile:is(
+          [aria-pressed="true"],
+          [aria-selected="true"],
+          .is-selected
+        ) {
+        border-color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
+      }
+
+      .btn:focus-visible,
+      .nav-link:focus-visible {
+        outline-offset: 2px;
+        outline: none;
+        box-shadow: 0 0 0 2px var(--ring);
+      }
+
+      .viz-carousel-controls :is(button, summary):focus-visible {
+        outline: 2px solid var(--ring) !important;
+        outline-offset: 2px !important;
+      }
+
+      /* Web recipes are the default, including on renderers without inline style queries. */
+      @supports (
+        border-radius: if(style(--corner-shape: round): 1px; else: 2px)
+      ) {
+        /* Match the host's proportional text-sm scale at every text preference. */
+        .tooltip,
+        .viz-badge,
+        .btn,
+        .nav-link,
+        .form-control,
+        .form-select {
+          font-size: if(
+            style(--corner-shape: round): round(
+                nearest,
+                calc(var(--font-size-base) * 14 / 16),
+                1px
+              )
+              ; else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+          );
+        }
+
+        .btn-sm {
+          font-size: if(
+            style(--corner-shape: round): round(
+                nearest,
+                calc(var(--font-size-base) * 12 / 16),
+                1px
+              )
+              ; else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+          );
+        }
+
+        .btn,
+        .nav-link,
+        .form-select {
+          border-radius: if(
+            style(--corner-shape: round): var(--radius-full) ;
+              else: var(--radius-lg)
+          );
+        }
+
+        .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
+          border-radius: if(
+            style(--corner-shape: round): calc(var(--radius-sm) / 2) ;
+              else: calc(var(--radius-lg) * 0.4)
+          );
+        }
+
+        .tooltip {
+          font-weight: if(
+            style(--corner-shape: round): 600; else: var(--font-weight-normal)
+          );
+        }
+      }
+
+      @media (pointer: coarse) {
+        .viz-carousel:has(> .viz-carousel-controls) {
+          min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+          padding-bottom: 76px;
+        }
+
+        .btn,
+        .nav-link,
+        .viz-carousel-controls button,
+        .viz-carousel-picker > summary,
+        .form-control,
+        .form-select {
+          --btn-size: 44px;
+          min-width: 44px;
+          min-height: 44px;
+        }
+
+        /* Keep small-screen WebKit from zooming when a text field receives focus. */
+        .form-control,
+        .form-select {
+          font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+          font-size: max(
+            16px,
+            round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+          );
+        }
+        .form-control:is(
+          [type="file"],
+          [type="date"],
+          [type="datetime-local"],
+          [type="month"],
+          [type="week"],
+          [type="time"],
+          [type="color"]
+        ) {
+          height: 44px;
+          min-height: 44px;
+          font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+          font-size: max(
+            16px,
+            round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+          );
+        }
+
+        .form-control[type="file"]::file-selector-button {
+          min-width: 44px;
+          min-height: 44px;
+        }
+
+        .form-control-color[type="color"] {
+          width: 44px;
+          height: 44px;
+        }
+
+        .form-control:is(
+          [type="date"],
+          [type="datetime-local"],
+          [type="month"],
+          [type="time"],
+          [type="week"]
+        ) {
+          min-width: 0;
+          max-width: 100%;
+          padding-block: 8px;
+        }
+
+        .form-check {
+          min-height: 44px;
+          padding-inline: 15px;
+        }
+
+        .form-check-input {
+          position: relative;
+        }
+
+        .form-check-input::after {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 44px;
+          height: 44px;
+          content: "";
+          transform: translate(-50%, -50%);
+        }
+
+        .form-check-label {
+          display: inline-flex;
+          min-width: 44px;
+          min-height: 44px;
+          align-items: center;
+        }
+
+        .form-range {
+          height: 44px;
+          touch-action: pan-y;
+        }
+      }
+
+      svg {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+
+      #widget > svg {
+        width: 100%;
+      }
+
+      /* Model-authored chart rules can otherwise stretch icons after these styles load. */
+      svg.lucide {
+        display: block;
+        width: var(--icon-size) !important;
+        height: var(--icon-size) !important;
+        flex: none;
+        margin: 0 !important;
+        stroke-width: 1.6;
+      }
+
+      .text-warning,
+      .text-destructive {
+        color: var(--destructive);
+      }
+
+      html > body {
+        width: min(100%, 832px);
+        padding: 16px;
+        margin-inline: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      (() => {
+        const key = "asemic-writing-generator";
+        let widgetState = null;
+        try {
+          widgetState = JSON.parse(localStorage.getItem(key));
+        } catch {}
+        window.openai = {
+          widgetState,
+          async setWidgetState(next) {
+            this.widgetState = next;
+            try {
+              localStorage.setItem(key, JSON.stringify(next));
+            } catch {}
+          },
+        };
+      })();
+    </script>
+    <section id="asemic-writing-studio" aria-labelledby="asemic-heading">
+      <style>
+        #asemic-writing-studio {
+          --studio-gap: var(--font-size-base);
+          display: grid;
+          gap: var(--studio-gap);
+          min-width: 0;
+        }
+
+        #asemic-writing-studio .asemic-title {
+          padding-inline-end: 90px;
+        }
+
+        #asemic-writing-studio .asemic-paper {
+          position: relative;
+          overflow: hidden;
+        }
+
+        #asemic-writing-studio .asemic-sheet {
+          display: block;
+          width: 100%;
+          height: auto;
+          background: color-mix(in oklab, var(--card) 96%, var(--yellow));
+          color: color-mix(in oklab, var(--foreground) 92%, var(--orange));
+        }
+
+        #asemic-writing-studio[data-spotlight] .asemic-sheet {
+          cursor: crosshair;
+        }
+
+        #asemic-writing-studio .asemic-spotlight-point {
+          position: absolute;
+          width: 10px;
+          height: 10px;
+          border: 1px solid var(--foreground);
+          border-radius: 50%;
+          box-shadow: 0 0 0 1px var(--background);
+          transform: translate(-50%, -50%);
+          opacity: 0;
+          pointer-events: none;
+        }
+
+        #asemic-writing-studio .asemic-paper:hover .asemic-spotlight-point,
+        #asemic-writing-studio:has([data-spotlight-controls]:focus-within)
+          .asemic-spotlight-point {
+          opacity: 1;
+        }
+
+        #asemic-writing-studio .asemic-default-ink {
+          color: color-mix(in srgb, var(--foreground) 68%, var(--blue));
+          background-color: color-mix(
+            in srgb,
+            var(--foreground) 38%,
+            var(--purple)
+          );
+        }
+
+        #asemic-writing-studio .asemic-fields {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: start;
+          gap: calc(var(--studio-gap) * 0.65) var(--studio-gap);
+        }
+
+        #asemic-writing-studio .asemic-field-caption {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: calc(var(--studio-gap) * 0.5);
+        }
+
+        #asemic-writing-studio .asemic-ink-controls {
+          display: flex;
+          align-items: start;
+          flex-wrap: wrap;
+          gap: calc(var(--studio-gap) * 0.65) var(--studio-gap);
+        }
+
+        #asemic-writing-studio .asemic-gradient-mode {
+          flex: 0 1 12rem;
+          min-width: min(100%, 8rem);
+        }
+
+        #asemic-writing-studio .asemic-spotlight-help {
+          margin-block-end: calc(var(--studio-gap) * 0.5);
+        }
+
+        #asemic-writing-studio .asemic-actions {
+          display: flex;
+          align-items: end;
+          flex-wrap: wrap;
+          gap: calc(var(--studio-gap) * 0.65);
+        }
+
+        #asemic-writing-studio .asemic-generate {
+          padding-block-end: 6px;
+        }
+
+        #asemic-writing-studio .asemic-seed {
+          flex: 0 1 10rem;
+          min-width: 0;
+        }
+
+        @media (max-width: 23rem) {
+          #asemic-writing-studio .asemic-fields {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      </style>
+
+      <div class="asemic-title">
+        <h1 id="asemic-heading">Asemic writing</h1>
+      </div>
+
+      <div class="asemic-paper">
+        <canvas
+          class="asemic-sheet"
+          width="1792"
+          height="1024"
+          role="img"
+          aria-label="Eight lines of flowing, invented handwritten marks in gradient ink."
+        ></canvas>
+        <span
+          class="asemic-spotlight-point"
+          data-spotlight-point
+          hidden
+          aria-hidden="true"
+        ></span>
+      </div>
+      <span class="asemic-default-ink" data-default-ink hidden></span>
+
+      <div class="asemic-fields" role="group" aria-label="Writing settings">
+        <label class="form-label">
+          Script
+          <select class="form-select" data-setting="script">
+            <option value="flowing">Flowing</option>
+            <option value="angular">Angular</option>
+            <option value="glyphic">Glyphic</option>
+            <option value="braided">Braided</option>
+            <option value="stippled">Stippled</option>
+            <option value="stamped">Stamped</option>
+          </select>
+        </label>
+
+        <label class="form-label">
+          <span class="asemic-field-caption">
+            Lines
+            <span
+              data-value="lines"
+              class="text-muted tabular-nums"
+              aria-hidden="true"
+              >8</span
+            >
+          </span>
+          <input
+            class="form-range"
+            data-setting="lines"
+            type="range"
+            min="4"
+            max="13"
+            value="8"
+          />
+        </label>
+
+        <label class="form-label">
+          <span class="asemic-field-caption">
+            Density
+            <span
+              data-value="density"
+              class="text-muted tabular-nums"
+              aria-hidden="true"
+              >56%</span
+            >
+          </span>
+          <input
+            class="form-range"
+            data-setting="density"
+            type="range"
+            min="0"
+            max="100"
+            value="56"
+          />
+        </label>
+
+        <label class="form-label">
+          <span class="asemic-field-caption">
+            Ink weight
+            <span
+              data-value="weight"
+              class="text-muted tabular-nums"
+              aria-hidden="true"
+              >47%</span
+            >
+          </span>
+          <input
+            class="form-range"
+            data-setting="weight"
+            type="range"
+            min="0"
+            max="100"
+            value="47"
+          />
+        </label>
+      </div>
+
+      <div class="asemic-ink-controls" role="group" aria-label="Ink gradient">
+        <label class="form-label asemic-gradient-mode">
+          Gradient
+          <select class="form-select" data-setting="gradientMode">
+            <option value="linear">Left to right</option>
+            <option value="spotlight">Spotlight</option>
+          </select>
+        </label>
+
+        <label class="form-label">
+          Ink start
+          <input
+            class="form-control form-control-color"
+            data-setting="inkStart"
+            type="color"
+          />
+        </label>
+
+        <label class="form-label">
+          Ink end
+          <input
+            class="form-control form-control-color"
+            data-setting="inkEnd"
+            type="color"
+          />
+        </label>
+      </div>
+
+      <div data-spotlight-controls hidden>
+        <p class="text-small text-muted asemic-spotlight-help">
+          Click or tap the page to move the spotlight.
+        </p>
+        <div class="asemic-fields" role="group" aria-label="Spotlight position">
+          <label class="form-label">
+            <span class="asemic-field-caption">
+              Horizontal
+              <span
+                data-value="spotX"
+                class="text-muted tabular-nums"
+                aria-hidden="true"
+                >50%</span
+              >
+            </span>
+            <input
+              class="form-range"
+              data-setting="spotX"
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+            />
+          </label>
+          <label class="form-label">
+            <span class="asemic-field-caption">
+              Vertical
+              <span
+                data-value="spotY"
+                class="text-muted tabular-nums"
+                aria-hidden="true"
+                >50%</span
+              >
+            </span>
+            <input
+              class="form-range"
+              data-setting="spotY"
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div class="asemic-actions">
+        <div class="asemic-generate">
+          <button type="button" class="btn btn-primary" data-new-page>
+            New page
+          </button>
+        </div>
+        <div class="asemic-generate" data-png-action hidden>
+          <button type="button" class="btn" data-download-png>
+            Download PNG
+          </button>
+        </div>
+        <label class="form-label asemic-seed">
+          Seed
+          <input
+            class="form-control tabular-nums"
+            data-setting="seed"
+            type="number"
+            min="0"
+            max="999999999"
+            step="1"
+            value="802615"
+          />
+        </label>
+      </div>
+
+      <p class="sr-only" aria-live="polite" data-status></p>
+    </section>
+    <script>
+      (() => {
+        const root = document.getElementById("asemic-writing-studio");
+        const sheet = root.querySelector("canvas");
+        const pen = sheet.getContext("2d");
+        const status = root.querySelector("[data-status]");
+        const newPage = root.querySelector("[data-new-page]");
+        const pngAction = root.querySelector("[data-png-action]");
+        const downloadPng = root.querySelector("[data-download-png]");
+        const defaultInk = root.querySelector("[data-default-ink]");
+        const spotlightControls = root.querySelector(
+          "[data-spotlight-controls]",
+        );
+        const spotlightPoint = root.querySelector("[data-spotlight-point]");
+        const inkSample = document.createElement("canvas");
+        inkSample.width = 1;
+        inkSample.height = 1;
+        const colorSampler = inkSample.getContext("2d", {
+          willReadFrequently: true,
+        });
+        const fields = Object.fromEntries(
+          [...root.querySelectorAll("[data-setting]")].map((field) => [
+            field.dataset.setting,
+            field,
+          ]),
+        );
+        const values = Object.fromEntries(
+          [...root.querySelectorAll("[data-value]")].map((value) => [
+            value.dataset.value,
+            value,
+          ]),
+        );
+        const pageWidth = 896;
+        const pageHeight = 512;
+        const maxSeed = 999999999;
+        const defaults = {
+          script: "flowing",
+          lines: 8,
+          density: 56,
+          weight: 47,
+          seed: 802615,
+          spotX: 50,
+          spotY: 50,
+        };
+        const scriptNames = Object.fromEntries(
+          [...fields.script.options].map((option) => [
+            option.value,
+            option.text,
+          ]),
+        );
+
+        // Each mark has a starting point, followed by cubic curves or straight segments.
+        // A second stroke, when present, is made with the pen lifted between strokes.
+        const marks = {
+          flowing: [
+            [
+              [
+                [0, 0],
+                [0.15, -0.18, 0.19, -0.75, 0.47, -0.56],
+                [0.7, -0.41, 0.16, 0.06, 0.59, -0.01],
+                [0.77, -0.05, 0.82, -0.17, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, 0],
+                [0.31, -0.18, 0.47, -1.31, 0.69, -1.15],
+                [0.94, -0.93, 0.15, -0.46, 0.34, -0.13],
+                [0.47, 0.12, 0.79, -0.05, 1, -0.17],
+              ],
+            ],
+            [
+              [
+                [0, -0.01],
+                [0.45, -0.12, 0.72, -0.71, 0.52, -0.76],
+                [0.22, -0.78, 0.24, -0.11, 0.5, -0.04],
+                [0.72, 0.05, 0.83, -0.23, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, 0],
+                [0.28, -0.36, 0.37, -0.61, 0.62, -0.56],
+                [0.91, -0.51, 0.46, 0.59, 0.22, 0.48],
+                [-0.07, 0.37, 0.66, -0.06, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, -0.02],
+                [0.14, -0.08, 0.24, -0.46, 0.39, -0.46],
+                [0.52, -0.48, 0.15, 0.07, 0.46, -0.04],
+                [0.68, -0.13, 0.82, -0.52, 0.92, -0.33],
+                [0.94, -0.28, 0.98, -0.21, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, -0.01],
+                [0.17, -0.22, 0.27, -0.53, 0.45, -0.5],
+                [0.59, -0.47, 0.47, -0.16, 0.59, -0.19],
+                [0.68, -0.21, 0.84, -0.47, 0.92, -0.42],
+                [1, -0.34, 0.91, -0.2, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, -0.01],
+                [0.11, -0.16, 0.27, -0.28, 0.49, -0.25],
+                [0.8, -0.24, 0.35, -1.04, 0.68, -0.89],
+                [0.97, -0.75, 0.5, 0.06, 0.78, -0.03],
+                [0.9, -0.07, 0.94, -0.15, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, 0],
+                [0.14, -0.16, 0.17, -0.39, 0.31, -0.37],
+                [0.45, -0.32, 0.41, -0.04, 0.58, -0.06],
+                [0.74, -0.07, 0.84, -0.21, 1, -0.19],
+              ],
+              [
+                [0.49, -0.62],
+                [0.56, -0.67, 0.64, -0.71, 0.72, -0.73],
+              ],
+            ],
+            [
+              [
+                [0, 0],
+                [0.31, -0.04, 0.56, -0.63, 0.67, -0.63],
+                [0.89, -0.66, 0.56, -0.05, 0.6, 0.15],
+                [0.62, 0.35, 0.91, 0.2, 1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0, -0.01],
+                [0.29, -0.12, 0.57, -0.52, 0.76, -0.4],
+                [0.97, -0.26, 0.31, 0.08, 0.59, 0.1],
+                [0.72, 0.11, 0.91, -0.11, 1, -0.19],
+              ],
+            ],
+          ],
+          angular: [
+            [
+              [
+                [0, 0],
+                [0.37, -0.82],
+                [0.53, -0.28],
+                [0.73, -0.45],
+                [1, -0.19],
+              ],
+            ],
+            [
+              [
+                [0.04, -0.09],
+                [0.32, -0.59],
+                [0.83, -0.65],
+                [0.46, -0.2],
+                [0.99, -0.14],
+              ],
+            ],
+            [
+              [
+                [0.04, -0.09],
+                [0.46, -0.63],
+                [0.4, 0.35],
+                [0.96, -0.16],
+              ],
+              [
+                [0.11, -0.28],
+                [0.68, -0.39],
+              ],
+            ],
+            [
+              [
+                [0, -0.14],
+                [0.54, -0.71],
+                [0.91, -0.44],
+                [0.42, -0.18],
+                [1, -0.16],
+              ],
+            ],
+            [
+              [
+                [0.05, -0.12],
+                [0.3, -0.49],
+                [0.5, -0.19],
+                [0.69, -0.52],
+                [0.96, -0.42],
+                [0.8, -0.03],
+              ],
+            ],
+            [
+              [
+                [0.06, -0.13],
+                [0.67, -0.18],
+                [0.53, -0.43],
+                [0.84, -0.87],
+              ],
+              [
+                [0.49, -0.72],
+                [0.86, -0.69],
+              ],
+            ],
+            [
+              [
+                [0, -0.16],
+                [0.12, -0.5],
+                [0.59, -0.52],
+                [0.83, -0.29],
+                [0.37, -0.1],
+                [0.18, -0.27],
+              ],
+            ],
+            [
+              [
+                [0.05, -0.15],
+                [0.52, -0.77],
+                [0.85, -0.63],
+                [0.64, -0.36],
+                [0.98, -0.38],
+              ],
+              [
+                [0.29, -0.22],
+                [0.66, -0.1],
+              ],
+            ],
+            [
+              [
+                [0.03, -0.1],
+                [0.32, -0.54],
+                [0.56, -0.24],
+                [0.9, -0.63],
+                [0.78, 0.18],
+              ],
+            ],
+            [
+              [
+                [0.04, -0.12],
+                [0.42, -0.67],
+                [0.28, -0.29],
+                [0.71, -0.21],
+                [1, -0.48],
+              ],
+            ],
+          ],
+          glyphic: [
+            [
+              [
+                [0.12, -0.15],
+                [0.14, -0.84, 0.89, -0.71, 0.84, -0.38],
+                [0.7, -0.13, 0.47, 0.01, 0.27, -0.13],
+              ],
+              [
+                [0.58, -0.49],
+                [0.92, -0.36],
+              ],
+            ],
+            [
+              [
+                [0.26, -0.66],
+                [0.52, -0.41, 0.35, -0.1, 0.72, -0.04],
+                [0.86, -0.02, 0.93, -0.16, 0.85, -0.24],
+              ],
+              [
+                [0.21, -0.29],
+                [0.59, -0.36],
+              ],
+            ],
+            [
+              [
+                [0.08, -0.44],
+                [0.33, -0.72, 0.77, -0.69, 0.82, -0.43],
+                [0.87, -0.15, 0.17, -0.29, 0.22, -0.02],
+              ],
+              [
+                [0.4, 0.13],
+                [0.63, 0.18],
+              ],
+            ],
+            [
+              [
+                [0.24, -0.12],
+                [0.01, -0.43, 0.39, -0.76, 0.72, -0.58],
+                [0.94, -0.45, 0.77, -0.14, 0.61, -0.18],
+                [0.44, -0.25, 0.58, -0.48, 0.92, -0.35],
+              ],
+            ],
+            [
+              [
+                [0.14, -0.32],
+                [0.28, -0.51, 0.6, -0.29, 0.73, -0.64],
+                [0.81, -0.9, 0.48, -0.69, 0.33, -0.39],
+                [0.2, -0.11, 0.34, 0.03, 0.83, -0.04],
+              ],
+            ],
+            [
+              [
+                [0.09, -0.16],
+                [0.17, -0.36, 0.34, -0.66, 0.52, -0.67],
+                [0.67, -0.68, 0.55, -0.18, 0.78, -0.14],
+                [0.89, -0.11, 0.91, -0.2, 0.94, -0.26],
+              ],
+              [
+                [0.26, -0.39],
+                [0.73, -0.44],
+              ],
+            ],
+            [
+              [
+                [0.82, -0.66],
+                [0.45, -0.78, 0.11, -0.49, 0.16, -0.26],
+                [0.21, -0.03, 0.76, -0.06, 0.78, -0.33],
+              ],
+              [
+                [0.49, -0.6],
+                [0.46, -0.42, 0.2, -0.21, 0.06, -0.21],
+              ],
+            ],
+            [
+              [
+                [0.18, -0.74],
+                [0.21, -0.43, 0.82, -0.48, 0.82, -0.28],
+                [0.85, -0.05, 0.31, -0.25, 0.24, 0.06],
+              ],
+              [
+                [0.53, -0.72],
+                [0.7, -0.66, 0.87, -0.64, 0.96, -0.72],
+              ],
+            ],
+            [
+              [
+                [0.12, -0.08],
+                [0.25, -0.23, 0.18, -0.92, 0.54, -0.79],
+                [0.83, -0.66, 0.77, -0.33, 0.45, -0.4],
+              ],
+              [
+                [0.51, -0.18],
+                [0.65, -0.22, 0.84, -0.24, 0.94, -0.2],
+              ],
+            ],
+            [
+              [
+                [0.09, -0.22],
+                [0.22, -0.74, 0.54, -0.66, 0.8, -0.39],
+                [0.96, -0.2, 0.62, -0.09, 0.3, -0.22],
+              ],
+              [
+                [0.63, -0.46],
+                [0.71, -0.57, 0.76, -0.63, 0.81, -0.74],
+              ],
+            ],
+          ],
+          braided: [
+            [
+              [
+                [0, -0.04],
+                [0.28, -0.11, 0.15, -0.78, 0.54, -0.74],
+                [0.87, -0.69, 0.32, 0.18, 0.7, 0.12],
+                [0.89, 0.1, 0.89, -0.18, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.2, -0.06, 0.18, -0.51, 0.48, -0.48],
+                [0.69, -0.45, 0.49, -0.05, 0.68, -0.03],
+                [0.79, -0.02, 0.89, -0.22, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.38, -0.26, 0.78, -0.89, 0.52, -0.94],
+                [0.22, -0.97, 0.14, -0.41, 0.45, -0.24],
+                [0.63, -0.12, 0.82, -0.03, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.26, -0.05, 0.59, -0.71, 0.78, -0.56],
+                [0.98, -0.44, 0.32, 0.49, 0.25, 0.24],
+                [0.2, 0.05, 0.73, -0.32, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.24, -0.16, 0.33, -0.62, 0.53, -0.59],
+                [0.68, -0.58, 0.59, -0.25, 0.73, -0.21],
+                [0.85, -0.17, 0.91, -0.4, 0.98, -0.34],
+                [1.03, -0.32, 0.98, -0.22, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.22, -0.15, 0.27, -0.59, 0.48, -0.51],
+                [0.73, -0.42, 0.23, 0.2, 0.49, 0.2],
+                [0.71, 0.2, 0.81, -0.29, 1, -0.14],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.32, -0.13, 0.34, -0.71, 0.58, -0.68],
+                [0.83, -0.68, 0.56, -0.08, 0.81, -0.06],
+                [0.91, -0.06, 0.92, -0.22, 1, -0.14],
+              ],
+              [
+                [0.62, -0.87],
+                [0.74, -0.93, 0.84, -0.89, 0.91, -0.94],
+              ],
+            ],
+            [
+              [
+                [0, -0.04],
+                [0.2, -0.12, 0.26, -0.5, 0.44, -0.52],
+                [0.65, -0.53, 0.61, -0.25, 0.54, -0.22],
+                [0.35, -0.1, 0.7, 0.02, 1, -0.14],
+              ],
+            ],
+          ],
+          stippled: [
+            [
+              [
+                [0.09, -0.15],
+                [0.15, -0.44, 0.39, -0.7, 0.64, -0.57],
+                [0.91, -0.44, 0.9, -0.14, 0.71, -0.15],
+              ],
+              [
+                [0.43, -0.29],
+                [0.48, -0.05],
+              ],
+            ],
+            [
+              [
+                [0.11, -0.08],
+                [0.28, -0.16, 0.51, -0.33, 0.62, -0.55],
+                [0.74, -0.84, 0.55, -0.92, 0.42, -0.73],
+              ],
+              [
+                [0.52, -0.23],
+                [0.74, -0.08],
+                [0.94, -0.22],
+              ],
+            ],
+            [
+              [
+                [0.11, -0.53],
+                [0.37, -0.72, 0.86, -0.67, 0.91, -0.32],
+                [0.94, -0.08, 0.36, -0.04, 0.23, -0.27],
+              ],
+              [
+                [0.48, -0.49],
+                [0.58, -0.38],
+              ],
+            ],
+            [
+              [
+                [0.13, -0.18],
+                [0.32, -0.26],
+                [0.41, -0.7],
+                [0.73, -0.54],
+                [0.85, -0.17],
+              ],
+              [
+                [0.32, -0.13],
+                [0.74, -0.15],
+              ],
+            ],
+            [
+              [
+                [0.17, -0.51],
+                [0.45, -0.63, 0.79, -0.43, 0.82, -0.26],
+                [0.87, -0.03, 0.4, 0.17, 0.26, -0.07],
+              ],
+              [
+                [0.56, -0.7],
+                [0.7, -0.83],
+              ],
+            ],
+            [
+              [
+                [0.11, -0.11],
+                [0.38, -0.32],
+                [0.3, -0.54],
+                [0.61, -0.7],
+                [0.86, -0.5],
+              ],
+              [
+                [0.59, -0.4],
+                [0.74, -0.24, 0.91, -0.28, 0.98, -0.35],
+              ],
+            ],
+            [
+              [
+                [0.14, -0.29],
+                [0.26, -0.65, 0.61, -0.52, 0.59, -0.26],
+                [0.58, -0.01, 0.76, -0.06, 0.97, -0.27],
+              ],
+              [
+                [0.53, -0.78],
+                [0.66, -0.72],
+              ],
+            ],
+            [
+              [
+                [0.15, -0.11],
+                [0.39, -0.15, 0.66, -0.39, 0.67, -0.73],
+              ],
+              [
+                [0.18, -0.63],
+                [0.35, -0.42],
+                [0.65, -0.36],
+                [0.91, -0.45],
+              ],
+            ],
+          ],
+          // Each printed mark has a silhouette, followed by any carved-out shapes.
+          stamped: [
+            [
+              [
+                [0.09, -0.07],
+                [0.11, -0.47],
+                [0.31, -0.51],
+                [0.28, -0.75],
+                [0.65, -0.81],
+                [0.66, -0.66],
+                [0.91, -0.55],
+                [0.87, -0.22],
+                [0.65, -0.19],
+                [0.78, -0.05],
+                [0.49, -0.05],
+                [0.37, -0.24],
+                [0.22, -0.19],
+                [0.27, -0.06],
+              ],
+              [
+                [0.49, -0.59],
+                [0.68, -0.53],
+                [0.54, -0.38],
+                [0.42, -0.48],
+              ],
+            ],
+            [
+              [
+                [0.07, -0.07],
+                [0.17, -0.3],
+                [0.36, -0.4],
+                [0.19, -0.54],
+                [0.36, -0.75],
+                [0.82, -0.69],
+                [0.71, -0.51],
+                [0.46, -0.52],
+                [0.69, -0.3],
+                [0.91, -0.3],
+                [0.84, -0.07],
+                [0.59, -0.05],
+                [0.45, -0.2],
+                [0.29, -0.12],
+                [0.26, -0.06],
+              ],
+            ],
+            [
+              [
+                [0.1, -0.67],
+                [0.39, -0.72],
+                [0.57, -0.65],
+                [0.71, -0.8],
+                [0.91, -0.58],
+                [0.86, -0.27],
+                [0.61, -0.26],
+                [0.56, -0.08],
+                [0.33, -0.06],
+                [0.19, -0.21],
+                [0.22, -0.35],
+                [0.12, -0.43],
+              ],
+              [
+                [0.39, -0.55],
+                [0.38, -0.32],
+                [0.54, -0.38],
+                [0.68, -0.46],
+                [0.63, -0.56],
+              ],
+            ],
+            [
+              [
+                [0.08, -0.18],
+                [0.1, -0.46],
+                [0.3, -0.44],
+                [0.46, -0.55],
+                [0.45, -0.8],
+                [0.68, -0.8],
+                [0.71, -0.58],
+                [0.92, -0.43],
+                [0.88, -0.17],
+                [0.64, -0.27],
+                [0.61, -0.07],
+                [0.38, -0.07],
+                [0.37, -0.31],
+              ],
+              [
+                [0.52, -0.43],
+                [0.53, -0.29],
+                [0.64, -0.43],
+              ],
+            ],
+            [
+              [
+                [0.15, -0.11],
+                [0.2, -0.36],
+                [0.13, -0.6],
+                [0.43, -0.75],
+                [0.83, -0.69],
+                [0.88, -0.47],
+                [0.69, -0.48],
+                [0.61, -0.57],
+                [0.4, -0.55],
+                [0.43, -0.38],
+                [0.63, -0.44],
+                [0.73, -0.26],
+                [0.91, -0.22],
+                [0.87, -0.02],
+                [0.59, -0.09],
+                [0.5, -0.22],
+                [0.39, -0.15],
+                [0.35, -0.04],
+              ],
+            ],
+            [
+              [
+                [0.11, -0.18],
+                [0.37, -0.17],
+                [0.34, -0.44],
+                [0.12, -0.5],
+                [0.19, -0.71],
+                [0.49, -0.65],
+                [0.67, -0.81],
+                [0.91, -0.68],
+                [0.88, -0.42],
+                [0.67, -0.31],
+                [0.71, -0.1],
+                [0.54, -0.04],
+              ],
+              [
+                [0.55, -0.48],
+                [0.71, -0.52],
+                [0.72, -0.65],
+                [0.55, -0.6],
+              ],
+            ],
+            [
+              [
+                [0.08, -0.18],
+                [0.26, -0.36],
+                [0.17, -0.52],
+                [0.3, -0.71],
+                [0.61, -0.68],
+                [0.73, -0.79],
+                [0.91, -0.63],
+                [0.8, -0.31],
+                [0.91, -0.13],
+                [0.69, -0.05],
+                [0.57, -0.22],
+                [0.47, -0.22],
+                [0.39, 0.06],
+                [0.16, 0.06],
+                [0.24, -0.1],
+              ],
+              [
+                [0.42, -0.54],
+                [0.52, -0.38],
+                [0.67, -0.42],
+                [0.65, -0.57],
+              ],
+            ],
+            [
+              [
+                [0.12, -0.69],
+                [0.39, -0.69],
+                [0.44, -0.53],
+                [0.69, -0.56],
+                [0.76, -0.72],
+                [0.92, -0.6],
+                [0.93, -0.34],
+                [0.69, -0.3],
+                [0.69, -0.1],
+                [0.49, -0.03],
+                [0.43, -0.2],
+                [0.21, -0.18],
+                [0.12, -0.39],
+              ],
+              [
+                [0.35, -0.44],
+                [0.38, -0.32],
+                [0.52, -0.35],
+                [0.49, -0.45],
+              ],
+            ],
+          ],
+        };
+
+        const styles = {
+          flowing: {
+            slant: 0.24,
+            advance: 0.95,
+            joined: 0.84,
+            nib: 0.7,
+            wobble: 0.32,
+            widths: [0.71, 0.91, 0.79, 1, 1.2, 1.17, 0.88, 0.84, 0.77, 0.93],
+          },
+          angular: {
+            slant: 0.05,
+            advance: 1.03,
+            joined: 0.05,
+            nib: 0.64,
+            wobble: 0.2,
+            widths: [0.91, 1.06, 0.81, 1, 1.16, 0.96, 0.85, 0.93, 0.93, 1.05],
+          },
+          glyphic: {
+            slant: -0.03,
+            advance: 1.11,
+            joined: 0,
+            nib: 0.76,
+            wobble: 0.23,
+            widths: [0.92, 0.86, 1.1, 1.04, 0.94, 0.9, 1.16, 1.08, 0.85, 1.11],
+          },
+          braided: {
+            slant: 0.15,
+            advance: 1.04,
+            joined: 0.94,
+            nib: 0.72,
+            wobble: 0.2,
+            widths: [1.25, 0.93, 1.11, 1.32, 1.11, 1.18, 1.03, 1.08],
+            stroke: braidStroke,
+          },
+          stippled: {
+            slant: 0.04,
+            advance: 1.04,
+            joined: 0,
+            wobble: 0.38,
+            widths: [1.01, 0.91, 1.14, 1.05, 0.98, 0.92, 1.03, 1.07],
+            stroke: stippleStroke,
+          },
+          stamped: {
+            slant: 0,
+            advance: 1.09,
+            wobble: 0.52,
+            widths: [0.96, 1.07, 0.99, 1.12, 1.03, 0.98, 1.09, 1.11],
+            print: stampMark,
+          },
+        };
+
+        function randomSource(seed) {
+          return () => {
+            seed = (seed + 0x6d2b79f5) | 0;
+            let bits = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            bits ^= bits + Math.imul(bits ^ (bits >>> 7), 61 | bits);
+            return ((bits ^ (bits >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function boundedNumber(value, min, max, fallback) {
+          if (typeof value !== "number" || !Number.isFinite(value))
+            return fallback;
+          return Math.min(max, Math.max(min, Math.round(value)));
+        }
+
+        function normalize(saved) {
+          const state = saved ?? {};
+          return {
+            script: Object.hasOwn(scriptNames, state.script)
+              ? state.script
+              : defaults.script,
+            lines: boundedNumber(state.lines, 4, 13, defaults.lines),
+            density: boundedNumber(state.density, 0, 100, defaults.density),
+            weight: boundedNumber(state.weight, 0, 100, defaults.weight),
+            seed: boundedNumber(state.seed, 0, maxSeed, defaults.seed),
+            inkStart: hexColor(state.inkStart),
+            inkEnd: hexColor(state.inkEnd),
+            gradientMode:
+              state.gradientMode === "spotlight" ? "spotlight" : "linear",
+            spotX: boundedNumber(state.spotX, 0, 100, defaults.spotX),
+            spotY: boundedNumber(state.spotY, 0, 100, defaults.spotY),
+          };
+        }
+
+        function hexColor(value) {
+          return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
+            ? value.toLowerCase()
+            : null;
+        }
+
+        function sampleColor(cssColor) {
+          colorSampler.fillStyle = cssColor;
+          colorSampler.fillRect(0, 0, 1, 1);
+          const rgb = colorSampler.getImageData(0, 0, 1, 1).data.subarray(0, 3);
+          return (
+            "#" +
+            Array.from(rgb, (channel) =>
+              channel.toString(16).padStart(2, "0"),
+            ).join("")
+          );
+        }
+
+        let state = normalize(window.openai?.widgetState?.modelContent);
+        let nextFrame = 0;
+
+        function syncRangeLabels() {
+          for (const [name, output] of Object.entries(values)) {
+            output.textContent = state[name] + (name === "lines" ? "" : "%");
+          }
+        }
+
+        function syncControls() {
+          for (const [name, field] of Object.entries(fields)) {
+            if (field.type !== "color") field.value = state[name];
+          }
+          syncRangeLabels();
+        }
+
+        function remember() {
+          window.openai
+            ?.setWidgetState?.({ modelContent: state })
+            ?.catch(() => {});
+        }
+
+        function tessellate(commands) {
+          const points = [commands[0]];
+          let [x, y] = commands[0];
+          for (const command of commands.slice(1)) {
+            const endX = command.at(-2);
+            const endY = command.at(-1);
+            if (command.length === 2) {
+              for (let i = 1; i <= 6; i++) {
+                const t = i / 6;
+                points.push([x + (endX - x) * t, y + (endY - y) * t]);
+              }
+            } else {
+              const [ax, ay, bx, by] = command;
+              for (let i = 1; i <= 14; i++) {
+                const t = i / 14;
+                const j = 1 - t;
+                points.push([
+                  j ** 3 * x +
+                    3 * j * j * t * ax +
+                    3 * j * t * t * bx +
+                    t ** 3 * endX,
+                  j ** 3 * y +
+                    3 * j * j * t * ay +
+                    3 * j * t * t * by +
+                    t ** 3 * endY,
+                ]);
+              }
+            }
+            x = endX;
+            y = endY;
+          }
+          return points;
+        }
+
+        const outlines = Object.fromEntries(
+          Object.entries(marks).map(([script, glyphs]) => [
+            script,
+            styles[script].print
+              ? glyphs
+              : glyphs.map((glyph) => glyph.map(tessellate)),
+          ]),
+        );
+
+        function inkStroke(points, width, nib, phase, startTaper, endTaper) {
+          const left = [];
+          const right = [];
+          const last = points.length - 1;
+          for (let i = 0; i <= last; i++) {
+            const [x, y] = points[i];
+            const previous = points[Math.max(0, i - 1)];
+            const next = points[Math.min(last, i + 1)];
+            const dx = next[0] - previous[0];
+            const dy = next[1] - previous[1];
+            const length = Math.hypot(dx, dy) || 1;
+            const along = i / last;
+            const angle = Math.atan2(dy, dx);
+            const pressure = 0.36 + 0.64 * Math.abs(Math.sin(angle - nib));
+            const taper = Math.min(
+              1,
+              startTaper + along * 6,
+              endTaper + (1 - along) * 5,
+            );
+            const flex =
+              0.93 +
+              0.16 * Math.sin(along * 7 + phase) +
+              0.055 * Math.sin(along * 29 + phase);
+            const radius = (width * pressure * taper * flex) / 2;
+            const nx = (-dy / length) * radius;
+            const ny = (dx / length) * radius;
+            left.push([x + nx, y + ny]);
+            right.push([x - nx, y - ny]);
+          }
+
+          pen.beginPath();
+          pen.moveTo(...left[0]);
+          for (const point of left.slice(1)) pen.lineTo(...point);
+          for (let i = last; i >= 0; i--) pen.lineTo(...right[i]);
+          pen.closePath();
+          pen.fill();
+        }
+
+        function braidStroke(points, width, nib, phase, startTaper, endTaper) {
+          let distance = 0;
+          const last = points.length - 1;
+          const firstStrand = [];
+          const secondStrand = [];
+          for (const [i, [x, y]] of points.entries()) {
+            const previous = points[Math.max(0, i - 1)];
+            const next = points[Math.min(last, i + 1)];
+            distance += Math.hypot(x - previous[0], y - previous[1]);
+            const dx = next[0] - previous[0];
+            const dy = next[1] - previous[1];
+            const length = Math.hypot(dx, dy) || 1;
+            const taper = Math.sin((Math.PI * i) / last) ** 0.48;
+            const offset =
+              Math.max(1.35, width * 0.91) *
+              taper *
+              Math.sin(distance / 5.6 + phase);
+            const nx = (-dy / length) * offset;
+            const ny = (dx / length) * offset;
+            firstStrand.push([x + nx, y + ny]);
+            secondStrand.push([x - nx, y - ny]);
+          }
+          pen.save();
+          pen.globalAlpha *= 0.83;
+          inkStroke(
+            secondStrand,
+            width * 0.57,
+            nib,
+            phase + 2,
+            startTaper,
+            endTaper,
+          );
+          pen.restore();
+          inkStroke(
+            firstStrand,
+            width * 0.71,
+            nib,
+            phase,
+            startTaper,
+            endTaper,
+          );
+        }
+
+        function stippleStroke(points, width, _nib, phase) {
+          const spacing = Math.max(2.45, width * 1.24);
+          let distance = 0;
+          let nextDot = spacing * 0.17;
+          pen.beginPath();
+          for (let i = 1; i < points.length; i++) {
+            const [x, y] = points[i - 1];
+            const dx = points[i][0] - x;
+            const dy = points[i][1] - y;
+            const length = Math.hypot(dx, dy);
+            if (!length) continue;
+            const angle = Math.atan2(dy, dx);
+            while (nextDot <= distance + length) {
+              const along = (nextDot - distance) / length;
+              const pulse = Math.sin(nextDot * 0.79 + phase);
+              const scatter = Math.cos(nextDot * 1.61 + phase) * 0.44;
+              const cx = x + dx * along - (dy / length) * scatter;
+              const cy = y + dy * along + (dx / length) * scatter;
+              const radius =
+                Math.max(0.52, width * 0.44) * (0.84 + 0.22 * pulse);
+              const dash = radius * (1.14 + 0.44 * Math.max(0, pulse));
+              pen.moveTo(
+                cx + Math.cos(angle) * dash,
+                cy + Math.sin(angle) * dash,
+              );
+              pen.ellipse(cx, cy, dash, radius, angle, 0, Math.PI * 2);
+              nextDot +=
+                spacing * (1.12 + 0.3 * Math.cos(nextDot * 0.47 + phase));
+            }
+            distance += length;
+          }
+          pen.fill();
+        }
+
+        function stampMark(contours, width, phase, paper) {
+          const shape = new Path2D();
+          for (const contour of contours) {
+            shape.moveTo(...contour[0]);
+            for (const point of contour.slice(1)) shape.lineTo(...point);
+            shape.closePath();
+          }
+
+          pen.save();
+          pen.fill(shape, "evenodd");
+          pen.strokeStyle = pen.fillStyle;
+          pen.lineWidth = width * 0.53;
+          pen.lineJoin = "round";
+          pen.stroke(shape);
+
+          // Paper shows through irregularly wherever the stamp carries less ink.
+          pen.clip(shape, "evenodd");
+          const xs = contours[0].map(([x]) => x);
+          const ys = contours[0].map(([, y]) => y);
+          const left = Math.min(...xs);
+          const top = Math.min(...ys);
+          const boxWidth = Math.max(...xs) - left;
+          const boxHeight = Math.max(...ys) - top;
+          const random = randomSource(Math.floor(phase * 1e6));
+          pen.fillStyle = paper;
+          for (let i = 0; i < 18; i++) {
+            const x = left + boxWidth * random();
+            const y = top + boxHeight * random();
+            const radius = 0.2 + random() * 0.64;
+            pen.globalAlpha = 0.18 + random() * 0.44;
+            pen.fillRect(x, y, radius * 1.5, radius);
+          }
+          pen.restore();
+        }
+
+        function grain(ink) {
+          const random = randomSource(128);
+          pen.fillStyle = ink;
+          for (let i = 0; i < 6500; i++) {
+            pen.globalAlpha = 0.013 + random() * 0.037;
+            const radius = 0.18 + random() * 0.6;
+            pen.fillRect(
+              random() * pageWidth,
+              random() * pageHeight,
+              radius,
+              radius,
+            );
+          }
+          pen.globalAlpha = 1;
+        }
+
+        function inkGradient(start, end, spotlight) {
+          if (!spotlight) {
+            const gradient = pen.createLinearGradient(62, 0, pageWidth - 64, 0);
+            gradient.addColorStop(0, start);
+            gradient.addColorStop(1, end);
+            return gradient;
+          }
+
+          const x = (pageWidth * state.spotX) / 100;
+          const y = (pageHeight * state.spotY) / 100;
+          const radius = Math.hypot(
+            Math.max(x, pageWidth - x),
+            Math.max(y, pageHeight - y),
+          );
+          const gradient = pen.createRadialGradient(x, y, 0, x, y, radius);
+          gradient.addColorStop(0, start);
+          gradient.addColorStop(1, end + "80");
+          return gradient;
+        }
+
+        function draw() {
+          nextFrame = 0;
+          const random = randomSource(state.seed);
+          const between = (min, max) => min + (max - min) * random();
+          const style = styles[state.script];
+          const stroke = style.stroke ?? inkStroke;
+          const glyphs = outlines[state.script];
+          const flow = state.script === "flowing";
+          const color = getComputedStyle(sheet);
+          const palette = getComputedStyle(defaultInk);
+          const inkStart = state.inkStart ?? sampleColor(palette.color);
+          const inkEnd = state.inkEnd ?? sampleColor(palette.backgroundColor);
+          const spotlight = state.gradientMode === "spotlight";
+          fields.inkStart.value = inkStart;
+          fields.inkEnd.value = inkEnd;
+          root.toggleAttribute("data-spotlight", spotlight);
+          spotlightControls.hidden = !spotlight;
+          spotlightPoint.hidden = !spotlight;
+          spotlightPoint.style.left = state.spotX + "%";
+          spotlightPoint.style.top = state.spotY + "%";
+          const step = (pageHeight - 94) / (state.lines - 0.08);
+          const size = Math.min(34, step * 0.65);
+          const baseWeight = size * (0.041 + state.weight * 0.0012);
+          const horizontalScale = 1.21 - state.density * 0.0055;
+
+          pen.setTransform(
+            sheet.width / pageWidth,
+            0,
+            0,
+            sheet.height / pageHeight,
+            0,
+            0,
+          );
+          pen.clearRect(0, 0, pageWidth, pageHeight);
+          pen.fillStyle = color.backgroundColor;
+          pen.fillRect(0, 0, pageWidth, pageHeight);
+          grain(color.color);
+          pen.fillStyle = inkGradient(inkStart, inkEnd, spotlight);
+
+          for (let line = 0; line < state.lines; line++) {
+            const phase = between(0, 6.28);
+            const baseline = 59 + step * (line + 0.5) + between(-2, 2);
+            const left = 62 + between(-4, 13) + (line === 0 ? 12 : 0);
+            const slope = between(-5, 5);
+            const paragraphEnd = line === state.lines - 1;
+            const limit =
+              pageWidth -
+              between(64, 113) -
+              (paragraphEnd ? between(115, 220) : 0);
+            const drift = (x) =>
+              baseline +
+              (slope * (x - left)) / pageWidth +
+              Math.sin(x * 0.014 + phase) * size * 0.061 +
+              Math.sin(x * 0.041 + phase * 0.6) * size * 0.027;
+            let cursor = left;
+
+            while (cursor < limit - size * 2.5) {
+              const count = 1 + Math.floor(between(1, 6.8));
+              const wordHeight = size * between(0.84, 1.13);
+              const tilt = style.slant + between(-0.12, 0.1);
+              const weight = baseWeight * between(0.79, 1.2);
+              const word = [];
+              let wordWidth = 0;
+              let previous = -1;
+
+              for (let i = 0; i < count; i++) {
+                let index = Math.floor(random() * glyphs.length);
+                if (previous === index) index = (index + 1) % glyphs.length;
+                previous = index;
+                const width =
+                  size *
+                  horizontalScale *
+                  style.widths[index] *
+                  between(0.74, 1.1);
+                const advance = width * style.advance;
+                if (cursor + wordWidth + advance > limit) break;
+                word.push({
+                  index,
+                  width,
+                  offset: wordWidth,
+                  scaleY: between(0.82, 1.14),
+                });
+                wordWidth += advance;
+              }
+              if (word.length === 0) break;
+
+              let tail;
+              for (const [position, glyph] of word.entries()) {
+                const x = cursor + glyph.offset;
+                const y = drift(x) + between(-0.9, 0.9);
+                const height = wordHeight * glyph.scaleY;
+                const markPhase = between(0, 6.28);
+                const joined = tail && random() < style.joined;
+                pen.globalAlpha = between(0.77, 0.96);
+                const contours = glyphs[glyph.index].map((path) =>
+                  path.map(([u, v], point) => [
+                    x +
+                      u * glyph.width -
+                      v * height * tilt +
+                      Math.sin(point * 0.46 + markPhase) * style.wobble,
+                    y + v * height + Math.sin(u * 5 + markPhase) * style.wobble,
+                  ]),
+                );
+
+                if (style.print) {
+                  style.print(
+                    contours,
+                    weight,
+                    markPhase,
+                    color.backgroundColor,
+                  );
+                  continue;
+                }
+
+                const [main, ...accents] = contours;
+                if (joined) {
+                  const [ax, ay] = tail;
+                  const [bx, by] = main[0];
+                  const connector = tessellate([
+                    [ax, ay],
+                    [
+                      ax + (bx - ax) * 0.42,
+                      ay + 1.4,
+                      bx - (bx - ax) * 0.35,
+                      by + 0.65,
+                      bx,
+                      by,
+                    ],
+                  ]);
+                  inkStroke(
+                    connector,
+                    weight * 0.57,
+                    style.nib,
+                    markPhase,
+                    0.6,
+                    0.66,
+                  );
+                }
+
+                stroke(
+                  main,
+                  weight,
+                  style.nib,
+                  markPhase,
+                  joined ? 0.62 : 0.27,
+                  position === word.length - 1 ? 0.11 : 0.45,
+                );
+                for (const accent of accents) {
+                  stroke(
+                    accent,
+                    weight * 0.72,
+                    style.nib,
+                    markPhase,
+                    0.34,
+                    0.19,
+                  );
+                }
+                tail = main.at(-1);
+              }
+
+              if (flow && random() < 0.28) {
+                const x = tail[0] - between(0.2, 1.1) * size;
+                const y = drift(x) - size * between(0.91, 1.22);
+                const accent = tessellate([
+                  [x, y],
+                  [x + size * 0.18, y - size * 0.15],
+                ]);
+                inkStroke(accent, weight * 0.71, style.nib, phase, 0.4, 0.17);
+              }
+
+              cursor +=
+                wordWidth +
+                size * between(0.42, 0.84) * (1.27 - state.density * 0.0062);
+            }
+          }
+          pen.globalAlpha = 1;
+          const inkDescription = spotlight
+            ? "spotlight ink"
+            : inkStart === inkEnd
+              ? "solid ink"
+              : "gradient ink";
+          sheet.setAttribute(
+            "aria-label",
+            state.lines +
+              " lines of " +
+              state.script +
+              " invented handwritten marks in " +
+              inkDescription +
+              ".",
+          );
+        }
+
+        function scheduleDraw() {
+          if (!nextFrame) nextFrame = requestAnimationFrame(draw);
+        }
+
+        function commit() {
+          status.textContent =
+            scriptNames[state.script] +
+            " script, " +
+            state.lines +
+            " lines, seed " +
+            state.seed +
+            ".";
+          remember();
+        }
+
+        for (const [name, field] of Object.entries(fields)) {
+          if (field.type === "color") {
+            field.addEventListener("input", () => {
+              state = { ...state, [name]: hexColor(field.value) };
+              scheduleDraw();
+            });
+            field.addEventListener("change", remember);
+          } else if (field.type === "range") {
+            field.addEventListener("input", () => {
+              state = { ...state, [name]: field.valueAsNumber };
+              syncRangeLabels();
+              scheduleDraw();
+            });
+            field.addEventListener("change", () => {
+              if (name === "lines") commit();
+              else remember();
+            });
+          } else {
+            field.addEventListener("change", () => {
+              const value = name === "seed" ? field.valueAsNumber : field.value;
+              if (name === "seed" && !Number.isFinite(value)) {
+                field.value = state.seed;
+                return;
+              }
+              state = normalize({ ...state, [name]: value });
+              field.value = state[name];
+              scheduleDraw();
+              commit();
+            });
+          }
+        }
+
+        sheet.addEventListener("click", (event) => {
+          if (state.gradientMode !== "spotlight") return;
+
+          const box = sheet.getBoundingClientRect();
+          state = {
+            ...state,
+            spotX: boundedNumber(
+              ((event.clientX - box.left) / box.width) * 100,
+              0,
+              100,
+              state.spotX,
+            ),
+            spotY: boundedNumber(
+              ((event.clientY - box.top) / box.height) * 100,
+              0,
+              100,
+              state.spotY,
+            ),
+          };
+          syncControls();
+          scheduleDraw();
+          status.textContent =
+            "Spotlight moved to " +
+            state.spotX +
+            "% across and " +
+            state.spotY +
+            "% down.";
+          remember();
+        });
+
+        newPage.addEventListener("click", () => {
+          const offset = 1 + Math.floor(Math.random() * maxSeed);
+          state = { ...state, seed: (state.seed + offset) % (maxSeed + 1) };
+          fields.seed.value = state.seed;
+          scheduleDraw();
+          commit();
+        });
+
+        // PNG download is available in the standalone browser edition.
+        if (document.documentElement.hasAttribute("data-asemic-png-export")) {
+          pngAction.hidden = false;
+          downloadPng.addEventListener("click", () => {
+            if (nextFrame) {
+              cancelAnimationFrame(nextFrame);
+              draw();
+            }
+            const link = document.createElement("a");
+            link.download = "asemic-writing-" + state.seed + ".png";
+            link.href = sheet.toDataURL("image/png");
+            root.append(link);
+            link.click();
+            link.remove();
+          });
+        }
+
+        window.addEventListener("openai:set_globals", (event) => {
+          const saved = event.detail?.globals?.widgetState?.modelContent;
+          if (saved && typeof saved === "object") {
+            state = normalize(saved);
+            syncControls();
+          }
+          scheduleDraw();
+        });
+
+        new MutationObserver(scheduleDraw).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class", "style", "data-theme"],
+        });
+        window
+          .matchMedia("(prefers-color-scheme: dark)")
+          .addEventListener("change", scheduleDraw);
+        syncControls();
+        draw();
+      })();
+    </script>
+  </body>
+</html>
