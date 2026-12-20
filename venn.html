@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create customizable Venn diagrams and memes with editable intersections, themes, fonts, and downloadable images.">
+    <title>Venn Diagram Maker</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --paper: #f4f0e8;
+            --surface: #fffdf9;
+            --ink: #252924;
+            --muted: #686d66;
+            --line: #dcd7cc;
+            --accent: #286b61;
+            --accent-soft: #e5eee8;
+            --orange: #e47750;
+            font-family: 'Avenir Next', Avenir, 'Helvetica Neue', Arial, sans-serif;
+            font-size: 15px;
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; color: var(--ink); background: var(--paper); }
+        button, input, select, textarea { font: inherit; }
+        button, select, input[type="color"], input[type="range"], input[type="checkbox"] { cursor: pointer; }
+        button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+        a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid #67a49a;
+            outline-offset: 3px;
+        }
+        button { color: inherit; }
+        [hidden] { display: none !important; }
+        .shell { width: min(1440px, 100%); margin: 0 auto; padding: 0 32px; }
+        .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
+        .site-header .shell { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-mark { display: inline-flex; align-items: center; width: 43px; height: 31px; }
+        .brand-mark::before, .brand-mark::after { content: ''; width: 26px; height: 26px; border: 1px solid #25292450; border-radius: 50%; }
+        .brand-mark::before { background: #f29e7e; }
+        .brand-mark::after { margin-left: -10px; background: #82bcb8b8; }
+        .site-header a { font-size: .86rem; }
+        main.shell { padding-top: 35px; padding-bottom: 48px; }
+        .heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+        .heading h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: clamp(2.5rem, 4.5vw, 4.3rem); line-height: .98; letter-spacing: -.055em; margin: 0 0 12px; }
+        .heading p { margin: 0; color: var(--muted); line-height: 1.45; }
+        .workspace { display: grid; grid-template-columns: minmax(300px, 365px) minmax(0, 1fr); grid-template-areas: 'editor preview'; gap: 22px; align-items: start; }
+        .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 3px 12px #25292408; min-width: 0; }
+        .editor { grid-area: editor; overflow: hidden; }
+        .editor-top { padding: 20px 22px; }
+        .field-label, .section-heading { font-size: .88rem; font-weight: 700; }
+        .section-heading { margin: 0; }
+        .row-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 7px; padding: 3px; gap: 3px; background: #efede6; }
+        .segmented button { min-height: 37px; border: 1px solid transparent; border-radius: 5px; background: transparent; font-weight: 600; color: var(--muted); }
+        .segmented button[aria-pressed="true"] { background: var(--surface); border-color: var(--line); color: var(--accent); box-shadow: 0 1px 3px #2529240b; }
+        .segmented button:hover { color: var(--accent); }
+        .tabs { display: flex; padding: 0 22px; border-bottom: 1px solid var(--line); gap: 27px; }
+        .tabs button { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 12px 2px 10px; font-weight: 700; color: var(--muted); }
+        .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+        .tab-panel { padding: 22px; }
+        .field { display: grid; gap: 8px; min-width: 0; }
+        .field + .field { margin-top: 18px; }
+        .field input[type="text"], .field textarea, .field select, .format-select {
+            width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 10px 11px;
+        }
+        .field input::placeholder, .field textarea::placeholder { color: #868982; }
+        .field textarea { min-height: 72px; resize: vertical; line-height: 1.4; }
+        .field textarea:focus, .field input[type="text"]:focus { border-color: var(--accent); }
+        .regions-heading { margin-top: 26px; }
+        .regions { display: grid; gap: 15px; }
+        .region-field { display: grid; gap: 7px; }
+        .region-field label { display: flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 700; }
+        .region-field textarea { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 10px 11px; line-height: 1.45; resize: vertical; min-height: 66px; }
+        .region-field textarea:focus { border-color: var(--accent); }
+        .region-field textarea::placeholder { color: #868982; }
+        .region-colors { display: inline-flex; align-items: center; padding-right: 2px; }
+        .region-colors i { width: 15px; height: 15px; border-radius: 50%; border: 1px solid #25292425; }
+        .region-colors i + i { margin-left: -4px; }
+        .plain-button { border: 0; background: transparent; color: var(--accent); font-size: .8rem; font-weight: 700; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+        .plain-button:hover { color: var(--ink); }
+        .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 10px 14px; font-size: .85rem; font-weight: 700; white-space: nowrap; min-height: 39px; }
+        .button:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .button:disabled { cursor: wait; opacity: .6; }
+        .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .button.primary:hover { background: #20564e; }
+        .button svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .style-group + .style-group { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+        .style-group > .section-heading { margin-bottom: 12px; }
+        .palettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .palette { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); background: #fff; border-radius: 7px; text-align: left; font-size: .75rem; font-weight: 600; }
+        .palette[aria-pressed="true"] { border: 2px solid var(--accent); padding: 7px; background: var(--accent-soft); }
+        .palette:hover { border-color: var(--accent); }
+        .palette-swatches { display: flex; height: 25px; border-radius: 4px; overflow: hidden; border: 1px solid #25292415; }
+        .palette-swatches i { flex: 1; }
+        .palette-swatches span { display: grid; place-items: center; min-width: 27px; font-size: .7rem; font-weight: 700; }
+        .colors { display: flex; flex-wrap: wrap; gap: 9px; }
+        .color-field { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: .74rem; color: var(--muted); }
+        .color-field input { width: 46px; height: 35px; padding: 2px; background: #fff; border: 1px solid var(--line); border-radius: 5px; }
+        .color-field input::-webkit-color-swatch-wrapper { padding: 0; }
+        .color-field input::-webkit-color-swatch { border: 0; border-radius: 2px; }
+        .color-field input::-moz-color-swatch { border: 0; border-radius: 2px; }
+        .background-colors { display: flex; gap: 16px; margin-top: 17px; }
+        .range-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .range-endpoints { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; }
+        output { color: var(--muted); font-weight: 500; font-size: .8rem; font-variant-numeric: tabular-nums; }
+        input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
+        .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; }
+        .check { display: inline-flex; align-items: center; gap: 7px; font-size: .83rem; }
+        .check input { margin: 0; width: 16px; height: 16px; accent-color: var(--accent); }
+        .preview { grid-area: preview; position: sticky; top: 22px; overflow: hidden; }
+        .preview-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+        .preview-title { font-size: .9rem; font-weight: 700; margin: 0; }
+        .preview-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .format-select { width: auto; max-width: 100%; font-size: .83rem; padding: 8px 10px; min-height: 39px; }
+        .stage { display: flex; align-items: center; justify-content: center; min-height: 300px; padding: 30px; background-color: #e9e5dc; background-image: radial-gradient(#9b9a8c55 .8px, transparent .8px); background-size: 15px 15px; }
+        canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: min(66vh, 720px); background: white; box-shadow: 0 3px 16px #35312523; }
+        .preview-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding: 13px 18px; color: var(--muted); font-size: .76rem; border-top: 1px solid var(--line); }
+        .preview-footer .check { font-size: .76rem; }
+        .preview-note { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+        .feedback { margin: 0; min-height: 0; padding: 0 18px; color: var(--accent); font-size: .82rem; }
+        .feedback:not(:empty) { padding-bottom: 14px; }
+        .warning { color: #925b25; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+        @media (max-width: 1050px) {
+            .shell { padding-left: 22px; padding-right: 22px; }
+            .workspace { grid-template-columns: minmax(280px, 315px) minmax(0, 1fr); gap: 15px; }
+            .preview-toolbar { align-items: flex-start; }
+            .stage { padding: 20px; }
+        }
+        @media (max-width: 780px) {
+            .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'preview' 'editor'; }
+            .preview { position: static; }
+            .stage { min-height: 0; padding: 18px; }
+            canvas { max-height: 52vh; }
+            main.shell { padding-top: 25px; }
+            .heading { margin-bottom: 20px; }
+        }
+        @media (max-width: 440px) {
+            .shell { padding-left: 12px; padding-right: 12px; }
+            .heading h1 { font-size: 2.35rem; }
+            .heading p { font-size: .88rem; }
+            .heading .button { padding: 8px 10px; }
+            .preview-toolbar { padding: 12px; }
+            .preview-title { width: 100%; }
+            .preview-tools { width: 100%; }
+            .preview-tools .primary { flex: 1; }
+            .preview-footer { padding: 11px 12px; }
+            .stage { padding: 12px; }
+            .editor-top, .tab-panel { padding: 18px; }
+            .tabs { padding: 0 18px; }
+            .button, .format-select { font-size: .79rem; }
+            .button { padding: 8px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell">
+            <div class="brand"><span class="brand-mark" aria-hidden="true"></span><a href="index.html">← All snippets</a></div>
+        </div>
+    </header>
+    <main class="shell">
+        <div class="heading">
+            <div>
+                <h1>Venn Diagram Maker</h1>
+                <p>Customize your diagram’s circles and overlaps, then download the image.</p>
+            </div>
+            <button type="button" class="button" id="reset">Reset</button>
+        </div>
+        <div class="workspace">
+            <section class="panel preview" aria-labelledby="preview-heading">
+                <div class="preview-toolbar">
+                    <h2 class="preview-title" id="preview-heading">Preview</h2>
+                    <div class="preview-tools">
+                        <label class="sr-only" for="format">Image format</label>
+                        <select class="format-select" id="format" data-setting="format">
+                            <option value="landscape">Landscape · 3:2</option>
+                            <option value="square">Square · 1:1</option>
+                            <option value="portrait">Portrait · 4:5</option>
+                        </select>
+                        <button type="button" class="button" id="copy">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                            Copy
+                        </button>
+                        <button type="button" class="button primary" id="download">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Download PNG
+                        </button>
+                    </div>
+                </div>
+                <div class="stage">
+                    <canvas id="diagram" width="1200" height="800" role="img" aria-label="Venn diagram">Your browser needs canvas support to display the diagram.</canvas>
+                </div>
+                <div class="preview-footer">
+                    <div class="preview-note">
+                        <span>Click any region to edit its text.</span>
+                        <label class="check" title="Show names of empty regions while editing"><input type="checkbox" data-setting="guides"> Region guides</label>
+                    </div>
+                    <span id="dimensions">1200 × 800 px</span>
+                </div>
+                <p class="feedback warning" id="fit-warning" role="status"></p>
+                <p class="feedback" id="status" role="status"></p>
+            </section>
+
+            <section class="panel editor" aria-label="Diagram editor">
+                <div class="editor-top">
+                    <div class="row-heading"><span class="field-label" id="circle-count-label">Number of circles</span></div>
+                    <div class="segmented" role="group" aria-labelledby="circle-count-label" id="circle-count">
+                        <button type="button" data-count="2" aria-pressed="true">2</button>
+                        <button type="button" data-count="3" aria-pressed="false">3</button>
+                        <button type="button" data-count="4" aria-pressed="false">4</button>
+                        <button type="button" data-count="5" aria-pressed="false">5</button>
+                    </div>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Editor settings">
+                    <button type="button" role="tab" id="labels-tab" aria-controls="labels-panel" aria-selected="true" data-tab="labels">Text</button>
+                    <button type="button" role="tab" id="style-tab" aria-controls="style-panel" aria-selected="false" tabindex="-1" data-tab="style">Style</button>
+                    <button type="button" role="tab" id="colors-tab" aria-controls="colors-panel" aria-selected="false" tabindex="-1" data-tab="colors">Colors</button>
+                </div>
+                <div class="tab-panel" id="labels-panel" role="tabpanel" aria-labelledby="labels-tab">
+                    <label class="field">
+                        <span class="field-label">Title (optional)</span>
+                        <input type="text" data-setting="title" maxlength="160" placeholder="Give your diagram a title">
+                    </label>
+                    <div class="row-heading regions-heading">
+                        <h2 class="section-heading">Region text</h2>
+                        <button type="button" class="plain-button" id="clear-labels">Clear labels</button>
+                    </div>
+                    <div class="regions" id="regions"></div>
+                </div>
+                <div class="tab-panel" id="style-panel" role="tabpanel" aria-labelledby="style-tab" hidden>
+                    <div class="style-group">
+                        <label class="field">
+                            <span class="field-label">Style theme</span>
+                            <select id="theme">
+                                <option value="custom" disabled>Custom</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="style-group">
+                        <h2 class="section-heading">Typography</h2>
+                        <label class="field">
+                            <span class="field-label">Font</span>
+                            <select data-setting="font" id="font"></select>
+                        </label>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Maximum text size</span><output data-output="fontSize"></output></span>
+                            <input type="range" data-setting="fontSize" min="18" max="80" step="1">
+                        </label>
+                        <div class="checks field" style="display: flex;">
+                            <label class="check"><input type="checkbox" data-setting="bold"> Bold</label>
+                            <label class="check"><input type="checkbox" data-setting="uppercase"> ALL CAPS</label>
+                        </div>
+                    </div>
+                    <div class="style-group">
+                        <h2 class="section-heading">Circles</h2>
+                        <datalist id="shape-ticks"><option value="-100"></option><option value="0"></option><option value="100"></option></datalist>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Shape</span><output data-output="shape"></output></span>
+                            <input type="range" data-setting="shape" min="-100" max="100" step="1" list="shape-ticks">
+                            <span class="range-endpoints" aria-hidden="true"><span>Tall oval</span><span>Circle</span><span>Wide oval</span></span>
+                        </label>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Egg taper</span><output data-output="taper"></output></span>
+                            <input type="range" data-setting="taper" min="0" max="100" step="1">
+                            <span class="range-endpoints" aria-hidden="true"><span>Symmetric</span><span>Egg-shaped</span></span>
+                        </label>
+                        <label class="field">
+                            <span class="field-label">Narrow end</span>
+                            <select data-setting="narrowEnd">
+                                <option value="radial">Radially (outward)</option>
+                                <option value="auto">Along long axis</option>
+                                <option value="top">Top</option>
+                                <option value="right">Right</option>
+                                <option value="bottom">Bottom</option>
+                                <option value="left">Left</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Spacing</span><output data-output="spacing"></output></span>
+                            <input type="range" data-setting="spacing" min="0" max="100" step="1">
+                        </label>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Fill opacity</span><output data-output="opacity"></output></span>
+                            <input type="range" data-setting="opacity" min="0" max="100" step="1">
+                        </label>
+                        <label class="field">
+                            <span class="range-label"><span class="field-label">Outline width</span><output data-output="outline"></output></span>
+                            <input type="range" data-setting="outline" min="0" max="8" step="1">
+                        </label>
+                    </div>
+                </div>
+                <div class="tab-panel" id="colors-panel" role="tabpanel" aria-labelledby="colors-tab" hidden>
+                    <div class="style-group">
+                        <h2 class="section-heading">Custom colors</h2>
+                        <div class="field">
+                            <span class="field-label">Circle colors</span>
+                            <div class="colors" id="circle-colors"></div>
+                        </div>
+                        <div class="background-colors">
+                            <label class="color-field"><input type="color" data-setting="background" aria-label="Background color"><span>Background</span></label>
+                            <label class="color-field"><input type="color" data-setting="ink" aria-label="Text and outline color"><span>Text</span></label>
+                        </div>
+                    </div>
+                    <div class="style-group">
+                        <h2 class="section-heading">Color themes</h2>
+                        <div class="palettes" id="palettes"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+    <script>
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        const formats = {
+            landscape: [1200, 800],
+            square: [1080, 1080],
+            portrait: [960, 1200]
+        };
+        const fontGroups = {
+            'Sans-serif': {
+                avenir: { name: 'Avenir Next', family: '"Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif' },
+                sans: { name: 'Arial', family: 'Arial, Helvetica, sans-serif' },
+                helvetica: { name: 'Helvetica Neue', family: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
+                futura: { name: 'Futura', family: 'Futura, "Century Gothic", "Avenir Next", sans-serif' },
+                gill: { name: 'Gill Sans', family: '"Gill Sans", "Gill Sans MT", Calibri, sans-serif' },
+                rounded: { name: 'Trebuchet MS', family: '"Trebuchet MS", sans-serif' },
+                verdana: { name: 'Verdana', family: 'Verdana, Tahoma, sans-serif' },
+                system: { name: 'System UI', family: 'system-ui, sans-serif' }
+            },
+            'Display': {
+                impact: { name: 'Impact', family: 'Impact, "Arial Narrow", sans-serif' },
+                black: { name: 'Arial Black', family: '"Arial Black", Arial, sans-serif' },
+                condensed: { name: 'Avenir Condensed', family: '"Avenir Next Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif' },
+                round: { name: 'Arial Rounded', family: '"Arial Rounded MT Bold", "Arial Rounded MT", "Trebuchet MS", sans-serif' }
+            },
+            'Serif': {
+                serif: { name: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
+                times: { name: 'Times New Roman', family: '"Times New Roman", serif' },
+                baskerville: { name: 'Baskerville', family: 'Baskerville, "Libre Baskerville", Georgia, serif' },
+                palatino: { name: 'Palatino', family: 'Palatino, "Palatino Linotype", "Book Antiqua", serif' },
+                bookman: { name: 'Bookman', family: '"Bookman Old Style", "URW Bookman", Georgia, serif' }
+            },
+            'Typewriter & monospace': {
+                typewriter: { name: 'American Typewriter', family: '"American Typewriter", "Courier New", monospace' },
+                mono: { name: 'Courier New', family: '"Courier New", monospace' },
+                terminal: { name: 'Menlo / Consolas', family: 'Menlo, Consolas, "DejaVu Sans Mono", monospace' }
+            },
+            'Handwritten': {
+                comic: { name: 'Comic Sans', family: '"Comic Sans MS", "Comic Neue", cursive' },
+                chalkboard: { name: 'Chalkboard', family: '"Chalkboard SE", Chalkboard, "Comic Sans MS", cursive' },
+                marker: { name: 'Marker Felt', family: '"Marker Felt", "Comic Sans MS", cursive' },
+                hand: { name: 'Bradley Hand', family: '"Bradley Hand", "Segoe Print", cursive' }
+            }
+        };
+        const fonts = Object.assign({}, ...Object.values(fontGroups));
+        const palettes = {
+            sorbet: { name: 'Sorbet', colors: ['#f29274', '#72b8d5', '#f1c453', '#ac92d6', '#84c6a0'], background: '#fffdf7', ink: '#24272d' },
+            pastel: { name: 'Pastel', colors: ['#efb0cf', '#a5d9c9', '#f7dc91', '#b9bce8', '#b5d3f1'], background: '#ffffff', ink: '#30303a' },
+            primary: { name: 'Primary', colors: ['#f24d4d', '#488bec', '#f2d43d', '#37b978', '#9c73d7'], background: '#ffffff', ink: '#1d2430' },
+            vintage: { name: 'Vintage', colors: ['#cd754e', '#739891', '#ddb15c', '#8e83ab', '#abaf72'], background: '#f8efdc', ink: '#3b332a' },
+            mono: { name: 'Monochrome', colors: ['#b7b7b7', '#8e8e8e', '#d1d1d1', '#a3a3a3', '#717171'], background: '#ffffff', ink: '#171717' },
+            night: { name: 'Night', colors: ['#8a557c', '#355c9c', '#99753e', '#574796', '#347b73'], background: '#191b2d', ink: '#ffffff' },
+            ocean: { name: 'Ocean', colors: ['#55c8d1', '#5b87db', '#60c7ad', '#aa9ee3', '#f2c87b'], background: '#f0fcff', ink: '#183c52' },
+            forest: { name: 'Forest', colors: ['#85ac74', '#d3b86e', '#70a59b', '#bc856c', '#b0a3b8'], background: '#f7f5e9', ink: '#2b3d2d' },
+            sunrise: { name: 'Sunrise', colors: ['#ff9273', '#ef8fb3', '#f5c567', '#b6a2e5', '#a3d7c5'], background: '#fff7f0', ink: '#542e3d' },
+            chalk: { name: 'Chalkboard', colors: ['#8fbf9f', '#bda775', '#97baca', '#ce9a9a', '#b1a3cc'], background: '#203d35', ink: '#f7f5e7' },
+            blueprint: { name: 'Blueprint', colors: ['#4386bc', '#3fa7ba', '#717bce', '#5ab4a0', '#b09ecb'], background: '#152d50', ink: '#e8f8ff' },
+            neon: { name: 'Neon', colors: ['#ff4da6', '#27e0de', '#d6fa35', '#a578ff', '#ff9c33'], background: '#101020', ink: '#ffffff' },
+            lavender: { name: 'Lavender', colors: ['#c3a4e4', '#e7afd7', '#a9badf', '#b5d9be', '#e8d6a0'], background: '#faf6ff', ink: '#39294f' },
+            mint: { name: 'Mint & peach', colors: ['#8bceb2', '#f5b29a', '#f5d68c', '#a7c5e4', '#ceacd9'], background: '#fcfff8', ink: '#2a4039' },
+            rose: { name: 'Rose & gold', colors: ['#d893a4', '#e8c26c', '#b99ccb', '#dbac91', '#a0b9a8'], background: '#fff9f0', ink: '#55313d' },
+            desert: { name: 'Desert', colors: ['#d78568', '#d9b16b', '#a3af97', '#c89e96', '#90a7ad'], background: '#faf0e1', ink: '#493327' },
+            coffee: { name: 'Coffeehouse', colors: ['#b88c71', '#d7be92', '#a8b49a', '#b7a1ac', '#9faeb6'], background: '#f5f0e7', ink: '#382b25' },
+            nordic: { name: 'Nordic', colors: ['#a1b7c4', '#d6a39a', '#b5c3a8', '#c7bed5', '#e2c78e'], background: '#f5f6f5', ink: '#34404b' },
+            glacier: { name: 'Glacier', colors: ['#7ac7d9', '#9da6e8', '#91cdd0', '#b2c7e8', '#c1e1d9'], background: '#f3fbff', ink: '#193a55' },
+            sunset: { name: 'Sunset', colors: ['#e48288', '#f4b25c', '#b59acb', '#ed9dbc', '#e4cc83'], background: '#fff4e7', ink: '#502a43' },
+            bubblegum: { name: 'Bubblegum', colors: ['#f27ab5', '#6ed1f1', '#f4df68', '#b79df4', '#8fdba3'], background: '#fffafd', ink: '#332349' },
+            inkpaper: { name: 'Ink & paper', colors: ['#94a8ae', '#d2bc96', '#b1bbb9', '#cbb2a2', '#a6aec0'], background: '#fcf8ee', ink: '#23363d' },
+            deepsea: { name: 'Deep sea', colors: ['#1b756d', '#285e98', '#4a6472', '#326b84', '#53678e'], background: '#102d37', ink: '#f1faf8' },
+            midnight: { name: 'Midnight plum', colors: ['#78476d', '#4a518a', '#815541', '#565382', '#356b6b'], background: '#211a30', ink: '#fdf2ff' }
+        };
+        const themes = {
+            studio: { name: 'Studio', palette: 'sorbet', font: 'avenir', fontSize: 42, bold: true, uppercase: false, opacity: 73, outline: 2 },
+            meme: { name: 'Classic meme', palette: 'primary', font: 'impact', fontSize: 52, bold: true, uppercase: true, opacity: 60, outline: 4 },
+            minimal: { name: 'Minimal', palette: 'mono', font: 'avenir', fontSize: 40, bold: false, uppercase: false, opacity: 0, outline: 4 },
+            editorial: { name: 'Editorial', palette: 'vintage', font: 'baskerville', fontSize: 48, bold: false, uppercase: false, opacity: 65, outline: 2 },
+            comic: { name: 'Comic book', palette: 'primary', font: 'comic', fontSize: 44, bold: true, uppercase: false, opacity: 65, outline: 5 },
+            candy: { name: 'Candy', palette: 'pastel', font: 'round', fontSize: 42, bold: true, uppercase: false, opacity: 85, outline: 0 },
+            retro: { name: 'Retro poster', palette: 'sunrise', font: 'futura', fontSize: 48, bold: true, uppercase: false, opacity: 76, outline: 0 },
+            nature: { name: 'Field notes', palette: 'forest', font: 'palatino', fontSize: 43, bold: true, uppercase: false, opacity: 60, outline: 2 },
+            chalk: { name: 'Chalkboard', palette: 'chalk', font: 'chalkboard', fontSize: 42, bold: true, uppercase: false, opacity: 48, outline: 3 },
+            blueprint: { name: 'Blueprint', palette: 'blueprint', font: 'terminal', fontSize: 39, bold: false, uppercase: false, opacity: 55, outline: 2 },
+            neon: { name: 'Neon nights', palette: 'neon', font: 'condensed', fontSize: 48, bold: true, uppercase: true, opacity: 40, outline: 2 }
+        };
+        const storageKey = 'snippets-venn-memes-v1';
+        const canvas = document.getElementById('diagram');
+        const regionFields = document.getElementById('regions');
+        const status = document.getElementById('status');
+        let geometry;
+        let geometryKey = '';
+        let regionKey = '';
+        let activeTab = 'labels';
+
+        function themeStyle(theme) {
+            const { name, palette, ...style } = theme;
+            const { colors, background, ink } = palettes[palette];
+            return { ...style, colors: [...colors], background, ink };
+        }
+
+        function defaultState() {
+            return {
+                ...themeStyle(themes.studio),
+                count: 2,
+                format: 'landscape',
+                spacing: 42,
+                shape: 0,
+                taper: 0,
+                narrowEnd: 'radial',
+                guides: false,
+                title: '',
+                labels: {
+                    1: 'People who are\nbeing robbed',
+                    2: 'People who just\ndon’t care',
+                    3: 'Put your hands\nin the air!'
+                }
+            };
+        }
+
+        function loadState() {
+            const defaults = defaultState();
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey));
+                if (!saved || typeof saved !== 'object') return defaults;
+                const restored = { ...defaults };
+                const isColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+                const ranges = { count: [2, 5], fontSize: [18, 80], spacing: [0, 100], shape: [-100, 100], taper: [0, 100], opacity: [0, 100], outline: [0, 8] };
+                for (const [key, [min, max]] of Object.entries(ranges)) {
+                    if (Number.isInteger(saved[key]) && saved[key] >= min && saved[key] <= max) restored[key] = saved[key];
+                }
+                for (const key of ['bold', 'uppercase', 'guides']) {
+                    if (typeof saved[key] === 'boolean') restored[key] = saved[key];
+                }
+                if (Object.hasOwn(formats, saved.format)) restored.format = saved.format;
+                if (Object.hasOwn(fonts, saved.font)) restored.font = saved.font;
+                if (['radial', 'auto', 'top', 'right', 'bottom', 'left'].includes(saved.narrowEnd)) restored.narrowEnd = saved.narrowEnd;
+                if (isColor(saved.background)) restored.background = saved.background;
+                if (isColor(saved.ink)) restored.ink = saved.ink;
+                if (Array.isArray(saved.colors) && saved.colors.length === letters.length && saved.colors.every(isColor)) restored.colors = saved.colors;
+                if (typeof saved.title === 'string') restored.title = saved.title.slice(0, 160);
+                if (saved.labels && typeof saved.labels === 'object') {
+                    restored.labels = {};
+                    for (let mask = 1; mask < 2 ** letters.length; mask++) {
+                        if (typeof saved.labels[mask] === 'string') restored.labels[mask] = saved.labels[mask].slice(0, 240);
+                    }
+                }
+                return restored;
+            } catch {
+                return defaults;
+            }
+        }
+
+        let state = loadState();
+
+        function saveState() {
+            try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Editing also works without storage. */ }
+        }
+
+        function members(mask) {
+            return letters.filter((_, index) => mask & (1 << index));
+        }
+
+        function regionName(mask) {
+            const group = members(mask);
+            if (group.length === 1) return `Circle ${group[0]} only`;
+            return `${group.join(' + ')} overlap`;
+        }
+
+        function fontString(size, bold = state.bold) {
+            return `${bold ? '700' : '400'} ${size}px ${fonts[state.font].family}`;
+        }
+
+        function wrapText(context, text, maxWidth) {
+            const lines = [];
+            for (const paragraph of text.split('\n')) {
+                let line = '';
+                for (const word of paragraph.trim().split(/\s+/)) {
+                    const candidate = line ? `${line} ${word}` : word;
+                    if (context.measureText(candidate).width <= maxWidth) {
+                        line = candidate;
+                        continue;
+                    }
+                    if (line) lines.push(line);
+                    line = '';
+                    for (const character of Array.from(word)) {
+                        if (line && context.measureText(line + character).width > maxWidth) {
+                            lines.push(line);
+                            line = character;
+                        } else {
+                            line += character;
+                        }
+                    }
+                }
+                lines.push(line);
+            }
+            return lines;
+        }
+
+        function measureLines(context, text, size, maxWidth, bold = state.bold) {
+            context.font = fontString(size, bold);
+            const lines = wrapText(context, text, maxWidth);
+            const lineHeight = size * 1.18;
+            return { lines, size, lineHeight, width: Math.max(...lines.map(line => context.measureText(line).width)), height: lines.length * lineHeight, font: context.font };
+        }
+
+        function drawLines(context, layout, x, y, color) {
+            context.font = layout.font;
+            context.fillStyle = color;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            for (let index = 0; index < layout.lines.length; index++) {
+                const offset = (index - (layout.lines.length - 1) / 2) * layout.lineHeight;
+                context.fillText(layout.lines[index], x, y + offset);
+            }
+        }
+
+        function titleLayout(context, width, height) {
+            if (!state.title.trim()) return null;
+            const text = state.uppercase ? state.title.toUpperCase() : state.title;
+            let size = Math.round(state.fontSize * 1.27);
+            let layout = measureLines(context, text, size, width * .9);
+            while (layout.height > height * .18 && size > 12) {
+                layout = measureLines(context, text, --size, width * .9);
+            }
+            return layout;
+        }
+
+        function eggProfile(offset) {
+            let direction = state.narrowEnd;
+            if (direction === 'auto') direction = state.shape > 0 ? 'right' : 'top';
+            const directions = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
+            const length = Math.hypot(offset.x, offset.y);
+            const axis = direction === 'radial' ? { x: offset.x / length, y: offset.y / length } : directions[direction];
+            const taper = state.taper * .0042;
+            // Normalize the widest part to preserve the aspect ratio of the shape.
+            const peak = 2 * taper / (1 + Math.sqrt(1 + 8 * taper * taper));
+            const width = Math.sqrt(1 - peak * peak) * (1 + taper * peak);
+            const boundary = taper ? Array.from({ length: 192 }, (_, index) => {
+                const angle = index * 2 * Math.PI / 192;
+                const along = Math.cos(angle);
+                const across = Math.sin(angle) * (1 - taper * along) / width;
+                return {
+                    x: axis.x * along - axis.y * across,
+                    y: axis.y * along + axis.x * across
+                };
+            }) : null;
+            const bounds = boundary ? {
+                left: Math.min(...boundary.map(point => point.x)),
+                right: Math.max(...boundary.map(point => point.x)),
+                top: Math.min(...boundary.map(point => point.y)),
+                bottom: Math.max(...boundary.map(point => point.y))
+            } : { left: -1, right: 1, top: -1, bottom: 1 };
+            return { axis, taper, width, boundary, bounds };
+        }
+
+        function createCircles(width, height, titleHeight) {
+            // Stretch the arrangement together with its circles and ovals.
+            const ring = .38 + state.spacing * .0042;
+            const aspect = 2 ** (state.shape / 100);
+            const starts = { 2: Math.PI, 3: -5 * Math.PI / 6, 4: -3 * Math.PI / 4, 5: -Math.PI / 2 };
+            const offsets = Array.from({ length: state.count }, (_, index) => {
+                const angle = starts[state.count] + index * 2 * Math.PI / state.count;
+                const point = { x: Math.cos(angle) * ring, y: Math.sin(angle) * ring };
+                return { ...point, profile: eggProfile(point) };
+            });
+            const minX = Math.min(...offsets.map(point => point.x + point.profile.bounds.left));
+            const maxX = Math.max(...offsets.map(point => point.x + point.profile.bounds.right));
+            const minY = Math.min(...offsets.map(point => point.y + point.profile.bounds.top));
+            const maxY = Math.max(...offsets.map(point => point.y + point.profile.bounds.bottom));
+            const margin = Math.min(width, height) * .055;
+            const top = margin + titleHeight;
+            const radiusX = Math.min((width - 2 * margin) / (maxX - minX), (height - top - margin) * aspect / (maxY - minY));
+            const radiusY = radiusX / aspect;
+            const centerX = width / 2 - (maxX + minX) * radiusX / 2;
+            const centerY = (top + height - margin) / 2 - (maxY + minY) * radiusY / 2;
+            return offsets.map(point => ({ x: centerX + point.x * radiusX, y: centerY + point.y * radiusY, radiusX, radiusY, profile: point.profile }));
+        }
+
+        function shapeDistance(x, y, circle) {
+            const nx = (x - circle.x) / circle.radiusX;
+            const ny = (y - circle.y) / circle.radiusY;
+            const { taper, width, axis } = circle.profile;
+            if (!taper) return Math.hypot(nx, ny) - 1;
+            // Rotate into the egg's coordinates, then reverse the taper.
+            const along = nx * axis.x + ny * axis.y;
+            const across = -nx * axis.y + ny * axis.x;
+            const originalAcross = across * width / (1 - taper * Math.max(-1, Math.min(1, along)));
+            return Math.hypot(along, originalAcross) - 1;
+        }
+
+        function traceShape(context, circle) {
+            context.beginPath();
+            const boundary = circle.profile.boundary;
+            if (!boundary) {
+                context.ellipse(circle.x, circle.y, circle.radiusX, circle.radiusY, 0, 0, Math.PI * 2);
+                return;
+            }
+            context.moveTo(circle.x + boundary[0].x * circle.radiusX, circle.y + boundary[0].y * circle.radiusY);
+            for (const point of boundary.slice(1)) {
+                context.lineTo(circle.x + point.x * circle.radiusX, circle.y + point.y * circle.radiusY);
+            }
+            context.closePath();
+        }
+
+        function membershipAt(x, y, circles) {
+            let mask = 0;
+            circles.forEach((circle, index) => {
+                if (shapeDistance(x, y, circle) < 0) mask |= 1 << index;
+            });
+            return mask;
+        }
+
+        function boundaryClearance(x, y, circles) {
+            // Find the distance from the anchor to each sampled egg boundary in
+            // radius-normalized coordinates, to keep text within its region.
+            let clearance = Infinity;
+            for (const circle of circles) {
+                const nx = (x - circle.x) / circle.radiusX;
+                const ny = (y - circle.y) / circle.radiusY;
+                const boundary = circle.profile.boundary;
+                for (let index = 0; index < boundary.length; index++) {
+                    const start = boundary[index];
+                    const end = boundary[(index + 1) % boundary.length];
+                    const dx = end.x - start.x;
+                    const dy = end.y - start.y;
+                    const projection = ((nx - start.x) * dx + (ny - start.y) * dy) / (dx * dx + dy * dy);
+                    const t = Math.max(0, Math.min(1, projection));
+                    clearance = Math.min(clearance, Math.hypot(nx - start.x - t * dx, ny - start.y - t * dy));
+                }
+            }
+            return Math.max(0, clearance - .001);
+        }
+
+        function findRegions(circles) {
+            const tapered = Boolean(circles[0].profile.boundary);
+            // A two-circle layout has three regions along the common horizontal axis.
+            // Use their exact centers to keep the meme's labels aligned.
+            if (circles.length === 2 && !tapered) {
+                const [left, right] = circles;
+                const clearanceX = (right.x - left.x) / 2;
+                const clearanceY = clearanceX / left.radiusX * left.radiusY;
+                return [
+                    { mask: 1, x: left.x - left.radiusX + clearanceX, y: left.y, clearanceX, clearanceY },
+                    { mask: 2, x: right.x + right.radiusX - clearanceX, y: right.y, clearanceX, clearanceY },
+                    { mask: 3, x: (left.x + right.x) / 2, y: left.y, clearanceX: left.radiusX - clearanceX, clearanceY: left.radiusY - clearanceY }
+                ];
+            }
+            // Find roomy points in each region and map their available space back
+            // to the shape's axes.
+            const found = new Map();
+            const { radiusX, radiusY } = circles[0];
+            const left = Math.min(...circles.map(circle => circle.x + circle.profile.bounds.left * radiusX));
+            const right = Math.max(...circles.map(circle => circle.x + circle.profile.bounds.right * radiusX));
+            const top = Math.min(...circles.map(circle => circle.y + circle.profile.bounds.top * radiusY));
+            const bottom = Math.max(...circles.map(circle => circle.y + circle.profile.bounds.bottom * radiusY));
+            for (let y = top; y <= bottom; y += radiusY / 95) {
+                for (let x = left; x <= right; x += radiusX / 95) {
+                    let mask = 0;
+                    let clearance = Infinity;
+                    for (let index = 0; index < circles.length; index++) {
+                        const circle = circles[index];
+                        const distance = shapeDistance(x, y, circle);
+                        if (distance < 0) mask |= 1 << index;
+                        clearance = Math.min(clearance, Math.abs(distance));
+                    }
+                    if (mask && (!found.has(mask) || found.get(mask).clearance < clearance)) {
+                        found.set(mask, { mask, x, y, clearance });
+                    }
+                }
+            }
+            return [...found.values()]
+                .map(({ mask, x, y, clearance }) => {
+                    const available = tapered ? boundaryClearance(x, y, circles) : clearance;
+                    return { mask, x, y, clearanceX: available * radiusX, clearanceY: available * radiusY };
+                })
+                .sort((a, b) => members(a.mask).length - members(b.mask).length || a.mask - b.mask);
+        }
+
+        function getGeometry(context, width, height) {
+            const title = titleLayout(context, width, height);
+            const titleHeight = title ? title.height + Math.min(width, height) * .045 : 0;
+            const key = [width, height, state.count, state.spacing, state.shape, state.taper, state.narrowEnd, titleHeight].join(',');
+            if (geometryKey !== key) {
+                const circles = createCircles(width, height, titleHeight);
+                geometry = { circles, regions: findRegions(circles) };
+                geometryKey = key;
+            }
+            return { ...geometry, title };
+        }
+
+        function fitRegionText(context, text, region, preferred, bold = state.bold) {
+            const horizontal = Math.max(1, region.clearanceX - state.outline / 2 - 4);
+            const vertical = Math.max(1, region.clearanceY - state.outline / 2 - 4);
+            // Fit a text box inside the oval of available space. Long labels shrink
+            // automatically, while manual line breaks are kept intact.
+            let size = preferred;
+            let layout;
+            do {
+                layout = measureLines(context, text, size, horizontal * 1.95, bold);
+                if (Math.hypot(layout.width / (2 * horizontal), layout.height / (2 * vertical)) <= 1) return layout;
+                size -= 1;
+            } while (size >= 1);
+            return null;
+        }
+
+        function drawMeme(target, guides = false) {
+            const [width, height] = formats[state.format];
+            if (target.width !== width || target.height !== height) {
+                target.width = width;
+                target.height = height;
+            }
+            const context = target.getContext('2d');
+            const layout = getGeometry(context, width, height);
+            context.fillStyle = state.background;
+            context.fillRect(0, 0, width, height);
+            for (let index = 0; index < layout.circles.length; index++) {
+                const circle = layout.circles[index];
+                traceShape(context, circle);
+                context.fillStyle = state.colors[index];
+                context.globalAlpha = state.opacity / 100;
+                context.fill();
+            }
+            context.globalAlpha = 1;
+            if (state.outline > 0) {
+                context.lineWidth = state.outline;
+                context.strokeStyle = state.ink;
+                context.globalAlpha = .75;
+                for (const circle of layout.circles) {
+                    traceShape(context, circle);
+                    context.stroke();
+                }
+                context.globalAlpha = 1;
+            }
+            if (layout.title) {
+                drawLines(context, layout.title, width / 2, Math.min(width, height) * .055 + layout.title.height / 2, state.ink);
+            }
+            let smallText = false;
+            for (const region of layout.regions) {
+                const label = (state.labels[region.mask] || '').trim();
+                if (label) {
+                    const text = state.uppercase ? label.toUpperCase() : label;
+                    const fitted = fitRegionText(context, text, region, state.fontSize);
+                    if (fitted) drawLines(context, fitted, region.x, region.y, state.ink);
+                    if (!fitted || fitted.size < 13) smallText = true;
+                } else if (guides) {
+                    const guide = fitRegionText(context, members(region.mask).join('+'), region, 18, false);
+                    if (guide) {
+                        context.globalAlpha = .5;
+                        drawLines(context, guide, region.x, region.y, state.ink);
+                        context.globalAlpha = 1;
+                    }
+                }
+            }
+            return { ...layout, smallText };
+        }
+
+        function createRegionFields(regions) {
+            regionFields.replaceChildren();
+            for (const region of regions) {
+                const field = document.createElement('div');
+                field.className = 'region-field';
+                const label = document.createElement('label');
+                label.htmlFor = `region-${region.mask}`;
+                const swatches = document.createElement('span');
+                swatches.className = 'region-colors';
+                swatches.setAttribute('aria-hidden', 'true');
+                for (let index = 0; index < state.count; index++) {
+                    if (region.mask & (1 << index)) {
+                        const dot = document.createElement('i');
+                        dot.dataset.swatch = index;
+                        dot.style.background = state.colors[index];
+                        swatches.append(dot);
+                    }
+                }
+                label.append(swatches, document.createTextNode(regionName(region.mask)));
+                const input = document.createElement('textarea');
+                input.id = label.htmlFor;
+                input.dataset.mask = region.mask;
+                input.rows = 2;
+                input.maxLength = 240;
+                input.placeholder = 'Add text…';
+                input.value = state.labels[region.mask] || '';
+                field.append(label, input);
+                regionFields.append(field);
+            }
+        }
+
+        function refresh() {
+            const layout = drawMeme(canvas, state.guides);
+            const key = layout.regions.map(region => region.mask).join(',');
+            if (key !== regionKey) {
+                createRegionFields(layout.regions);
+                regionKey = key;
+            }
+            document.getElementById('dimensions').textContent = `${canvas.width} × ${canvas.height} px`;
+            document.getElementById('fit-warning').textContent = layout.smallText ? 'Some labels are very small. Shorten the text or adjust shape and spacing.' : '';
+            const description = layout.regions.filter(region => state.labels[region.mask]?.trim()).map(region => `${regionName(region.mask)}: ${state.labels[region.mask]}`);
+            canvas.setAttribute('aria-label', [state.title, `${state.count}-circle Venn diagram`, ...description].filter(Boolean).join('. '));
+            saveState();
+        }
+
+        function updateStyleControls() {
+            document.querySelectorAll('[data-swatch]').forEach(dot => dot.style.background = state.colors[Number(dot.dataset.swatch)]);
+            for (const [key, palette] of Object.entries(palettes)) {
+                const matches = state.colors.every((color, index) => color === palette.colors[index]) && state.background === palette.background && state.ink === palette.ink;
+                document.querySelector(`[data-palette="${key}"]`).setAttribute('aria-pressed', String(matches));
+            }
+            const selectedTheme = Object.keys(themes).find(key => {
+                const { colors, ...style } = themeStyle(themes[key]);
+                return colors.every((color, index) => color === state.colors[index]) && Object.entries(style).every(([property, value]) => state[property] === value);
+            });
+            document.getElementById('theme').value = selectedTheme || 'custom';
+            document.getElementById('font').style.fontFamily = fonts[state.font].family;
+        }
+
+        function createColorInputs() {
+            const container = document.getElementById('circle-colors');
+            container.replaceChildren();
+            for (let index = 0; index < state.count; index++) {
+                const label = document.createElement('label');
+                label.className = 'color-field';
+                const input = document.createElement('input');
+                input.type = 'color';
+                input.dataset.colorIndex = index;
+                input.setAttribute('aria-label', `Circle ${letters[index]} color`);
+                input.value = state.colors[index];
+                const name = document.createElement('span');
+                name.textContent = letters[index];
+                label.append(input, name);
+                container.append(label);
+            }
+        }
+
+        function createPalettes() {
+            const container = document.getElementById('palettes');
+            for (const [key, palette] of Object.entries(palettes)) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'palette';
+                button.dataset.palette = key;
+                button.setAttribute('aria-pressed', 'false');
+                const swatches = document.createElement('span');
+                swatches.className = 'palette-swatches';
+                swatches.setAttribute('aria-hidden', 'true');
+                for (const color of palette.colors) {
+                    const swatch = document.createElement('i');
+                    swatch.style.background = color;
+                    swatches.append(swatch);
+                }
+                const sample = document.createElement('span');
+                sample.style.background = palette.background;
+                sample.style.color = palette.ink;
+                sample.textContent = 'Aa';
+                swatches.append(sample);
+                button.append(swatches, document.createTextNode(palette.name));
+                container.append(button);
+            }
+        }
+
+        function syncControls() {
+            document.querySelectorAll('[data-setting]').forEach(input => {
+                const value = state[input.dataset.setting];
+                if (input.type === 'checkbox') input.checked = value;
+                else input.value = value;
+            });
+            document.querySelectorAll('[data-count]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.count) === state.count)));
+            document.querySelectorAll('[data-mask]').forEach(input => input.value = state.labels[input.dataset.mask] || '');
+            document.querySelectorAll('[data-color-index]').forEach(input => input.value = state.colors[Number(input.dataset.colorIndex)]);
+            updateOutputs();
+            updateStyleControls();
+        }
+
+        function updateOutputs() {
+            const units = { fontSize: ' px', spacing: '%', taper: '%', opacity: '%', outline: ' px' };
+            document.querySelectorAll('[data-output]').forEach(output => {
+                const key = output.dataset.output;
+                if (key === 'shape') {
+                    const stretch = (2 ** (Math.abs(state.shape) / 100)).toFixed(2);
+                    const label = state.shape === 0 ? 'Circle' : state.shape < 0 ? `Tall oval · 1:${stretch}` : `Wide oval · ${stretch}:1`;
+                    output.textContent = label;
+                    document.querySelector('[data-setting="shape"]').setAttribute('aria-valuetext', label);
+                } else {
+                    output.textContent = state[key] + units[key];
+                }
+            });
+        }
+
+        function showTab(name) {
+            activeTab = name;
+            document.querySelectorAll('[data-tab]').forEach(button => {
+                const selected = button.dataset.tab === name;
+                button.setAttribute('aria-selected', String(selected));
+                button.tabIndex = selected ? 0 : -1;
+                document.getElementById(`${button.dataset.tab}-panel`).hidden = !selected;
+            });
+        }
+
+        function selectRegion(mask) {
+            const input = document.getElementById(`region-${mask}`);
+            if (!input) return;
+            showTab('labels');
+            input.focus({ preventScroll: true });
+            input.scrollIntoView({ block: 'nearest' });
+        }
+
+        function maskUnderPointer(event) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) * canvas.width / rect.width;
+            const y = (event.clientY - rect.top) * canvas.height / rect.height;
+            return membershipAt(x, y, geometry.circles);
+        }
+
+        function pngBlob() {
+            // Export from a separate canvas so optional region guides stay out of the image.
+            const exportCanvas = document.createElement('canvas');
+            drawMeme(exportCanvas);
+            return new Promise((resolve, reject) => {
+                exportCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not create PNG')), 'image/png');
+            });
+        }
+
+        document.addEventListener('input', event => {
+            const input = event.target;
+            if (input.dataset.mask) {
+                state.labels[input.dataset.mask] = input.value;
+            } else if (input.dataset.colorIndex !== undefined) {
+                state.colors[Number(input.dataset.colorIndex)] = input.value;
+                updateStyleControls();
+            } else if (input.dataset.setting) {
+                const key = input.dataset.setting;
+                state[key] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value;
+                updateOutputs();
+                updateStyleControls();
+            } else {
+                return;
+            }
+            refresh();
+        });
+
+        document.getElementById('circle-count').addEventListener('click', event => {
+            const button = event.target.closest('[data-count]');
+            if (!button || state.count === Number(button.dataset.count)) return;
+            state.count = Number(button.dataset.count);
+            // Reveal empty regions on a more complex diagram to help locate new labels.
+            state.guides = state.count > 2;
+            createColorInputs();
+            refresh();
+            syncControls();
+        });
+
+        document.getElementById('palettes').addEventListener('click', event => {
+            const button = event.target.closest('[data-palette]');
+            if (!button) return;
+            const palette = palettes[button.dataset.palette];
+            state.colors = [...palette.colors];
+            state.background = palette.background;
+            state.ink = palette.ink;
+            syncControls();
+            refresh();
+        });
+
+        document.getElementById('theme').addEventListener('change', event => {
+            const theme = themes[event.target.value];
+            if (!theme) return;
+            Object.assign(state, themeStyle(theme));
+            syncControls();
+            refresh();
+        });
+
+        document.querySelector('.tabs').addEventListener('click', event => {
+            const button = event.target.closest('[data-tab]');
+            if (button) showTab(button.dataset.tab);
+        });
+        document.querySelector('.tabs').addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const tabs = [...document.querySelectorAll('[data-tab]')];
+            const current = tabs.findIndex(tab => tab.dataset.tab === activeTab);
+            let next = (current + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+            if (event.key === 'Home') next = 0;
+            if (event.key === 'End') next = tabs.length - 1;
+            showTab(tabs[next].dataset.tab);
+            tabs[next].focus();
+        });
+
+        canvas.addEventListener('click', event => selectRegion(maskUnderPointer(event)));
+        canvas.addEventListener('pointermove', event => {
+            const mask = maskUnderPointer(event);
+            canvas.style.cursor = mask ? 'pointer' : 'default';
+        });
+
+        document.getElementById('clear-labels').addEventListener('click', () => {
+            const visibleLabels = geometry.regions.some(region => state.labels[region.mask]?.trim());
+            if (visibleLabels && !confirm('Clear the text in all visible regions?')) return;
+            for (const region of geometry.regions) delete state.labels[region.mask];
+            syncControls();
+            refresh();
+        });
+
+        document.getElementById('reset').addEventListener('click', () => {
+            if (!confirm('Reset your diagram to the original example?')) return;
+            state = defaultState();
+            createColorInputs();
+            syncControls();
+            refresh();
+            showTab('labels');
+            status.textContent = '';
+        });
+
+        document.getElementById('download').addEventListener('click', async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                const blob = await pngBlob();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'venn-diagram.png';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                status.textContent = 'PNG downloaded.';
+            } catch {
+                status.textContent = 'Image export failed. Please try again.';
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        const copyButton = document.getElementById('copy');
+        copyButton.hidden = !navigator.clipboard?.write || typeof ClipboardItem === 'undefined';
+        copyButton.addEventListener('click', async () => {
+            copyButton.disabled = true;
+            try {
+                // Safari requires the clipboard write to begin in the click handler.
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);
+                status.textContent = 'Image copied to the clipboard.';
+            } catch {
+                status.textContent = 'Could not copy the image. Try Download PNG.';
+            } finally {
+                copyButton.disabled = false;
+            }
+        });
+
+        for (const [key, theme] of Object.entries(themes)) {
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = theme.name;
+            document.getElementById('theme').append(option);
+        }
+        for (const [name, group] of Object.entries(fontGroups)) {
+            const options = document.createElement('optgroup');
+            options.label = name;
+            for (const [key, font] of Object.entries(group)) {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = font.name;
+                option.style.fontFamily = font.family;
+                options.append(option);
+            }
+            document.getElementById('font').append(options);
+        }
+        createPalettes();
+        createColorInputs();
+        syncControls();
+        refresh();
+    </script>
+</body>
+</html>
