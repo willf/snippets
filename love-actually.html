@@ -83,6 +83,28 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 .eyebrow{color:var(--red);font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 5px}
 .details h2{font-family:Georgia,serif;font-size:1.7rem;line-height:1.1;margin:0 0 8px}
 .details p{font-size:.91rem;color:#536056;margin:4px 0 14px}
+#rankingButton{margin-left:auto}
+.centrality-stats{margin:0 0 13px;border-top:1px solid var(--line);padding:5px 0;font-size:.81rem}
+.centrality-stats div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:2px 0}
+.centrality-stats dt{color:var(--muted)}
+.centrality-stats dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.centrality-stats small{color:var(--muted);font-weight:500;margin-left:5px}
+#centralityDialog{color:var(--ink);background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:18px;width:min(650px,calc(100% - 24px));max-height:85vh;overflow:auto}
+#centralityDialog::backdrop{background:#20392f75}
+.dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dialog-heading h2{font:700 1.7rem Georgia,serif;margin:0}
+.dialog-heading button{min-height:36px}
+.ranking-note{font-size:.78rem;color:var(--muted);margin:6px 0 12px}
+.ranking-scroll{overflow-x:auto}
+.ranking-table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.ranking-table th,.ranking-table td{border-bottom:1px solid var(--line);padding:7px 5px;text-align:right;white-space:nowrap}
+.ranking-table th:first-child,.ranking-table td:first-child{text-align:left}
+.ranking-table th button{padding:3px 4px;min-height:30px;font-size:inherit;border:0;background:transparent}
+.ranking-table th[aria-sort="descending"] button{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.ranking-table td button{font-size:inherit;min-height:32px;padding:3px 6px;border:0;background:transparent;text-align:left}
+.ranking-table td button:hover{color:var(--friend);text-decoration:underline}
+.ranking-table td:first-child{color:var(--muted);font-size:.75rem}
+@media(max-width:540px){.ranking-table th,.ranking-table td{padding:5px 3px;font-size:.75rem}.ranking-table th button,.ranking-table td button{font-size:.75rem;padding:3px 2px}}
 #connections{list-style:none;padding:0;margin:0;display:grid;gap:7px}
 #connections button{width:100%;display:flex;gap:9px;align-items:start;text-align:left;border-color:var(--line);min-height:44px;padding:8px 10px}
 #connections button .swatch{width:19px;margin-top:.65em}
@@ -115,14 +137,20 @@ noscript{display:block;color:var(--red);padding:1rem}
 <fieldset><legend>Relationships</legend><div class="filters" id="filters"></div></fieldset>
 <div class="workspace" id="workspace">
 <section class="graph-card" aria-label="Interactive relationship graph">
-<div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center</button><span id="scale"></span></div>
+<div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center</button><span id="scale"></span><button id="rankingButton" type="button" aria-haspopup="dialog">Centrality</button></div>
 <div class="scroll-area" id="scroll"><svg id="graph" viewBox="0 174 1740 916" xmlns="http://www.w3.org/2000/svg" aria-label="Network of Love Actually characters">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b52248"/></marker></defs>
 <g id="edges"></g><g id="nodes"></g>
 </svg><noscript>Please enable JavaScript to explore this map.</noscript></div>
 </section>
-<aside class="details" id="details" aria-label="Selected character" hidden><p class="eyebrow" id="kind"></p><h2 id="detailTitle"></h2><p id="detailDesc"></p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
+<aside class="details" id="details" aria-label="Selected character" hidden><p class="eyebrow" id="kind"></p><h2 id="detailTitle"></h2><p id="detailDesc"></p><dl class="centrality-stats" id="centralityStats" aria-label="Centrality scores"></dl><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
 </div>
+<dialog id="centralityDialog" aria-labelledby="centralityTitle">
+<div class="dialog-heading"><h2 id="centralityTitle">Centrality</h2><button id="closeCentrality" type="button" aria-label="Close centrality rankings">Close</button></div>
+<p class="ranking-note">Current filters · undirected connections</p>
+<div class="ranking-scroll"><table class="ranking-table"><thead><tr><th scope="col">Rank</th><th scope="col" style="text-align:left">Character</th><th scope="col" data-sort="degree"><button type="button" title="Number of direct links">Degree</button></th><th scope="col" data-sort="betweenness"><button type="button" title="Share of shortest paths between other characters">Betweenness</button></th><th scope="col" data-sort="closeness"><button type="button" title="Inverse mean distance, adjusted for disconnected groups">Closeness</button></th></tr></thead><tbody id="centralityRows"></tbody></table></div>
+<p class="ranking-note">Degree counts links; betweenness and closeness are normalized. Equal scores share a rank.</p>
+</dialog>
 </main>
 <footer>
 <p>Sources: <a href="https://www.netflix.com/tudum/articles/love-actually-cast-guide">Netflix Tudum’s cast guide</a> and <a href="https://www.universalpicturesathome.com/movies/love-actually">Universal Pictures</a>. Original 2003 film.</p>
@@ -251,6 +279,71 @@ for(const [k,t] of Object.entries(types)){
 }
 let selected="",destination="",zoom=null;
 const activeEdges=()=>relationships.filter(e=>enabled.has(e.type));
+const measures=[
+ {key:"degree",name:"Degree",tip:"Number of direct connections"},
+ {key:"betweenness",name:"Betweenness",tip:"Proportion of shortest paths between other nodes, dividing credit for ties"},
+ {key:"closeness",name:"Closeness",tip:"Inverse mean distance, adjusted for disconnected groups"}
+];
+let centralityCache=null,rankingSort="betweenness";
+function calculateCentrality(nodes,edges){
+ // Unweighted, undirected graph; story bridges count if their filter is enabled.
+ const ids=nodes.map(c=>c.id),n=ids.length;
+ const adj=new Map(ids.map(id=>[id,new Set()]));
+ for(const {a,b} of edges){if(a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
+ const result=new Map(ids.map(id=>[id,{id,degree:adj.get(id).size,betweenness:0,closeness:0,ranks:{}}]));
+ // Brandes' algorithm for exact shortest-path betweenness.
+ for(const s of ids){
+  const queue=[s],stack=[],pred=new Map(ids.map(id=>[id,[]])),dist=new Map(ids.map(id=>[id,-1])),sigma=new Map(ids.map(id=>[id,0]));
+  dist.set(s,0);sigma.set(s,1);
+  for(let j=0;j<queue.length;j++){
+   const v=queue[j];stack.push(v);
+   for(const w of adj.get(v)){
+    if(dist.get(w)<0){dist.set(w,dist.get(v)+1);queue.push(w)}
+    if(dist.get(w)===dist.get(v)+1){sigma.set(w,sigma.get(w)+sigma.get(v));pred.get(w).push(v)}
+   }
+  }
+  const reachable=stack.length-1,sum=stack.reduce((acc,v)=>acc+dist.get(v),0);
+  // Wasserman–Faust correction, so disconnected components are comparable.
+  result.get(s).closeness=sum&&n>1?(reachable/sum)*(reachable/(n-1)):0;
+  const delta=new Map(ids.map(id=>[id,0]));
+  while(stack.length){
+   const w=stack.pop();
+   for(const v of pred.get(w))delta.set(v,delta.get(v)+(sigma.get(v)/sigma.get(w))*(1+delta.get(w)));
+   if(w!==s)result.get(w).betweenness+=delta.get(w);
+  }
+ }
+ for(const row of result.values())row.betweenness=n>2?row.betweenness/((n-1)*(n-2)):0;
+ for(const {key} of measures){
+  const ordered=[...result.values()].sort((a,b)=>b[key]-a[key]);let rank=1;
+  ordered.forEach((row,i)=>{if(i&&Math.abs(row[key]-ordered[i-1][key])>1e-12)rank=i+1;row.ranks[key]=rank});
+ }
+ return result;
+}
+function currentCentrality(){
+ const key=[...enabled].sort().join(",");
+ if(!centralityCache||centralityCache.key!==key)centralityCache={key,values:calculateCentrality(characters,activeEdges())};
+ return centralityCache.values;
+}
+function centralityValue(row,key){return key==="degree"?String(row[key]):row[key].toFixed(3)}
+function renderStats(id){
+ const row=currentCentrality().get(id),stats=$("centralityStats");stats.replaceChildren();
+ for(const {key,name,tip} of measures){
+  const group=document.createElement("div"),term=textLine(group,"dt",name),value=textLine(group,"dd",centralityValue(row,key));
+  term.title=tip;textLine(value,"small","#"+row.ranks[key]);stats.append(group);
+ }
+}
+function renderRankings(){
+ const rows=$("centralityRows");rows.replaceChildren();
+ const ordered=[...currentCentrality().values()].sort((a,b)=>b[rankingSort]-a[rankingSort]||byId.get(a.id).name.localeCompare(byId.get(b.id).name));
+ for(const th of $("centralityDialog").querySelectorAll("[data-sort]"))th.setAttribute("aria-sort",th.dataset.sort===rankingSort?"descending":"none");
+ for(const row of ordered){
+  const tr=document.createElement("tr");textLine(tr,"td",String(row.ranks[rankingSort]));
+  const cell=document.createElement("td");cell.style.textAlign="left";
+  const b=document.createElement("button");b.type="button";b.textContent=byId.get(row.id).name;
+  b.addEventListener("click",()=>{$("centralityDialog").close();select(row.id,true)});cell.append(b);tr.append(cell);
+  for(const {key} of measures)textLine(tr,"td",centralityValue(row,key));rows.append(tr);
+ }
+}
 function shortestPath(start,end){
  // For connectivity, arrows may be traversed in either direction. They still indicate one-sided desire in the drawing.
  const queue=[start],prev=new Map([[start,null]]),edges=activeEdges();
@@ -286,11 +379,12 @@ function render(){
   c.el.classList.toggle("selected",c.id===selected);c.el.classList.toggle("target",c.id===destination);c.el.setAttribute("aria-pressed",String(c.id===selected));
  }
  $("focus").disabled=!selected;$("connections").replaceChildren();$("pathText").hidden=!destination;
+ if($("centralityDialog").open)renderRankings();
  if(!selected)return;
  const c=byId.get(selected);
  $("kind").textContent=c.minor?"Supporting character":"Character";
  $("detailTitle").textContent=c.name;
- $("detailDesc").textContent=(c.actor?c.actor+" · ":"")+incident.length+" visible connection"+(incident.length===1?"":"s");
+ $("detailDesc").textContent=c.actor;$("detailDesc").hidden=!c.actor;renderStats(selected);
  for(const r of incident){
   const other=byId.get(r.a===selected?r.b:r.a),li=document.createElement("li"),button=document.createElement("button");
   button.type="button";
@@ -328,7 +422,12 @@ target.addEventListener("change",()=>{destination=target.value;render()});
 $("clear").addEventListener("click",()=>{select("",false);for(const input of $("filters").querySelectorAll("input")){input.checked=true;enabled.add(input.value)}render();fit()});
 $("minus").addEventListener("click",()=>zoomBy(.8));$("plus").addEventListener("click",()=>zoomBy(1.25));$("fit").addEventListener("click",fit);
 $("focus").addEventListener("click",()=>selected&&centerOn(selected,true));
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selected)select("",false)});
+$("rankingButton").addEventListener("click",()=>{renderRankings();$("centralityDialog").showModal()});
+$("closeCentrality").addEventListener("click",()=>$("centralityDialog").close());
+for(const th of $("centralityDialog").querySelectorAll("[data-sort]")){
+ th.querySelector("button").addEventListener("click",()=>{rankingSort=th.dataset.sort;renderRankings()});
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selected&&!$("centralityDialog").open)select("",false)});
 render();scaleText();window.addEventListener("resize",scaleText);
 </script>
 </body>
