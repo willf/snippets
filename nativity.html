@@ -98,15 +98,15 @@ $('rankRows').onclick=e=>{if(e.target.dataset.person){$('ranking').close();selec
 const captions={Both:'Both ∪ Union',Intersection:'∩ Intersection',Matthew:'Matthew',Luke:'Luke'}
 const matthew=edges.filter(e=>e[4][0]==='M'),luke=edges.filter(e=>e[4][0]==='L')
 const shared=names(matthew).filter(x=>names(luke).includes(x))
-const commonEdges=edges.filter(([a,b,k])=>[matthew,luke].every(book=>book.some(e=>incident(e,a)&&incident(e,b)&&e[2]===k)))
+const commonEdges=edges.filter(([a,b])=>shared.includes(a)&&shared.includes(b))
 const cast=es=>gospel==='Intersection'?shared:names(es)
 const sharedLayout=[540,236,{
  'Holy Spirit':[79,52,124,40],Mary:[264,52,86,40],Joseph:[449,52,94,40],Jesus:[355,193,86,40],Herod:[79,193,88,40]
-},[['Holy Spirit','Mary',[141,52,221,52]],['Mary','Joseph',[307,52,402,52]],['Mary','Jesus',[277,72,342,173]],['Joseph','Jesus',[436,72,368,173]]]]
+},[['Holy Spirit','Mary',[141,52,221,52]],['Mary','Joseph',[307,52,402,52]],['Mary','Jesus',[277,72,342,173]],['Joseph','Jesus',[436,72,368,173]],['Herod','Jesus',[123,193,312,193]]]]
 function init(g){
  gospel=g;who=to='';zoom=1;view=overview;$('canvas').scrollTo(0,0)
  all=g==='Intersection'?commonEdges:g==='Both'?edges:g==='Matthew'?matthew:luke
- $('tabs').innerHTML=groups.map(x=>'<button class="'+(g==x?'active':'')+'" aria-pressed="'+(g===x)+'" data-mode="'+x+'" title="'+(x==='Both'?'All people and links in either Gospel':x==='Intersection'?'People and links found in both Gospels':x)+'">'+captions[x]+'</button>').join('')
+ $('tabs').innerHTML=groups.map(x=>'<button class="'+(g==x?'active':'')+'" aria-pressed="'+(g===x)+'" data-mode="'+x+'" title="'+(x==='Both'?'All people and links in either Gospel':x==='Intersection'?'People in both Gospels, linked by either Gospel':x)+'">'+captions[x]+'</button>').join('')
  $('tabs').onclick=e=>{if(e.target.dataset.mode)init(e.target.dataset.mode)}
  $('scene').disabled=g==='Intersection'
  $('scene').innerHTML=opts([overview,...Object.keys(maps).filter(s=>s!=overview&&(g=='Both'||s.startsWith(g)))])
@@ -122,7 +122,6 @@ function change(){
  while(to&&q.length){let [x,path]=q.shift();if(x==to){route=path;break}for(let e of visible)if(incident(e,x)){let y=other(e,x);if(!seen.has(y)){seen.add(y);q.push([y,[...path,e]])}}}
  let links=visible.filter(e=>incident(e,who))
  $('info').innerHTML=who?'<h2>'+who+'</h2>'+stats(who)+(to?'<p>'+(who==to?'Same person or group.':route.length?'Shortest path · '+route.length+' link'+(route.length==1?'':'s'):'No path with these filters.')+'</p>': '<p>'+new Set(links.map(e=>other(e,who))).size+' direct connections</p>')+(to?route:links).map(row).join(''):''
- if(gospel==='Intersection'&&who==='Herod'&&!to)$('info').innerHTML+='<p>Herod appears in Matthew 2:1 and Luke 1:5. No link to another figure appears in both accounts.</p>'
  $('workspace').className=who?'selected':''
  $('panel').hidden=!who
  $('center').disabled=!who
