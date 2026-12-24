@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore the romantic, familial, professional and unexpected connections among the characters of Love Actually (2003).">
+<title>Love Actually — Interactive Relationship Map</title>
+<style>
+:root{--paper:#fffaf1;--ink:#20392f;--muted:#656a61;--red:#a51d39;--line:#dbd0bb;--white:#fff;--romance:#b52248;--desire:#b52248;--family:#285c9b;--friend:#28744c;--work:#656d78;--link:#946014}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--friend)}
+a:hover{text-decoration-thickness:2px}
+header,main,footer{max-width:1740px;margin:auto;padding-inline:clamp(16px,3vw,48px)}
+header{padding-top:24px}
+.topline{display:flex;justify-content:space-between;gap:1rem;align-items:center;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.topline a{text-transform:none;letter-spacing:0;font-weight:600}
+h1{color:var(--red);font-family:Georgia,serif;font-weight:900;line-height:.98;margin:24px 0 10px;font-size:clamp(2.7rem,7vw,5.3rem);letter-spacing:-.055em}
+.dek{color:#4f6459;max-width:780px;margin:0 0 18px;font-size:clamp(1rem,1.5vw,1.15rem)}
+.controls{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:end;border-block:1px solid var(--line);padding:13px 0;margin-bottom:14px}
+.control{display:grid;gap:4px;min-width:165px;flex:1}
+.control label,fieldset legend{font-size:.76rem;font-weight:750;text-transform:uppercase;letter-spacing:.065em;color:var(--muted)}
+select,button{font:inherit;color:inherit;background:#fff;border:1px solid #b9b7aa;border-radius:7px;min-height:44px}
+select{width:100%;padding:8px 10px}
+button{cursor:pointer;padding:7px 13px;font-weight:650}
+button:hover:not(:disabled){border-color:var(--friend);background:#f0f6ee}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #285c9b;outline-offset:3px}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.primary:hover:not(:disabled){background:#365949;color:#fff}
+fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filter{display:flex;gap:7px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:100px;padding:6px 12px;font-size:.83rem;cursor:pointer;min-height:36px;white-space:nowrap}
+.filter input{margin:0;accent-color:var(--friend)}
+.swatch{display:inline-block;width:27px;border-top:3px solid var(--c);flex-shrink:0}
+.swatch.desire{border-top-style:dashed}
+.swatch.link{border-top-style:dotted}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
+.graph-card,.details{background:#fffdf7;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.graph-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+.graph-toolbar button{min-height:36px;font-size:1rem;padding:2px 12px}
+.graph-toolbar .hint{margin-left:auto}
+.scroll-area{overflow:auto;max-height:76vh;min-height:240px;overscroll-behavior:contain;scrollbar-color:#a9aa98 #f7f1e6;background:var(--paper)}
+#graph{display:block;width:100%;height:auto;min-width:980px;touch-action:auto}
+.edge{transition:opacity .15s}
+.edge path{fill:none;stroke:var(--c);stroke-width:2.65;stroke-linejoin:round;stroke-linecap:round}
+.edge.desire path{stroke-dasharray:10 7}
+.edge.link path{stroke-dasharray:3 7;stroke-width:2.25}
+.edge text{font-size:13px;font-weight:550;fill:var(--c);paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+.edge.hot path{stroke-width:4.2}
+.edge.dim{opacity:.09}
+.edge.off{display:none}
+.node{cursor:pointer;transition:opacity .15s;outline:none}
+.node rect{fill:#fff;stroke:#334239;stroke-width:1.9}
+.node.minor rect{fill:#f2eadb;stroke:#bfb3a0;stroke-width:1.5}
+.node .name{font-size:16px;font-weight:740;fill:var(--ink);text-anchor:middle}
+.node .actor{font-size:11.5px;fill:#5e645e;text-anchor:middle}
+.node.dim{opacity:.18}
+.node.selected rect{stroke:var(--red);stroke-width:4;fill:#ffedec}
+.node.target rect{stroke:var(--family);stroke-width:4;fill:#edf5ff}
+.node.hot:not(.selected):not(.target) rect{stroke:var(--friend);stroke-width:2.9}
+.node:hover rect,.node:focus-visible rect{stroke:#946014;stroke-width:4}
+.details{padding:18px 17px;min-height:260px}
+.eyebrow{color:var(--red);font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 5px}
+.details h2{font-family:Georgia,serif;font-size:1.7rem;line-height:1.1;margin:0 0 8px}
+.details p{font-size:.91rem;color:#536056;margin:4px 0 14px}
+#connections{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+#connections button{width:100%;display:flex;gap:9px;align-items:start;text-align:left;border-color:var(--line);min-height:44px;padding:8px 10px}
+#connections button .swatch{width:19px;margin-top:.65em}
+.connection-copy{min-width:0}
+.connection-copy strong{font-size:.92rem;display:block;line-height:1.25}
+.connection-copy small{font-size:.78rem;color:#606c61;display:block;font-weight:450}
+#pathText{font-size:.92rem;line-height:1.5;background:#f1eee4;border-radius:8px;padding:10px;margin:12px 0 0;overflow-wrap:anywhere}
+#pathText[hidden]{display:none}
+footer{font-size:.82rem;color:#62685e;padding-top:16px;padding-bottom:25px}
+footer p{margin:5px 0}
+noscript{display:block;color:var(--red);padding:1rem}
+@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr)}.details{grid-row:1;min-height:auto}#connections{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.graph-toolbar .hint{margin-left:0;flex:1}.scroll-area{max-height:64vh}}
+@media(max-width:540px){header,main,footer{padding-inline:12px}.topline{font-size:.7rem}.control{min-width:140px}.controls{gap:7px}.filter{padding:5px 9px;gap:5px;font-size:.76rem}.swatch{width:19px}.graph-toolbar{padding:7px;font-size:.73rem}.details{padding:14px}.graph-toolbar .hint{flex-basis:100%}#graph{min-width:860px}}
+@media(prefers-reduced-motion:reduce){.node,.edge{transition:none}}
+@media print{.controls,.filters,.graph-toolbar,.details,.topline{display:none}.workspace{display:block}.scroll-area{overflow:visible;max-height:none}#graph{width:100%!important;min-width:0!important}.node,.edge{opacity:1!important}.edge.off{display:initial}}
+</style>
+</head>
+<body>
+<header>
+<div class="topline"><a href="index.html">← All snippets</a><span>Christmas in London · 2003</span></div>
+<h1>LOVE ACTUALLY</h1>
+<p class="dek">A character relationship map. Follow the romances, families, friendships and surprising bridges between the film’s stories. <strong>Spoilers throughout.</strong></p>
+</header>
+<main>
+<div class="controls">
+<div class="control"><label for="person">Explore a character</label><select id="person"><option value="">All characters</option></select></div>
+<div class="control"><label for="target">Trace a path to</label><select id="target" disabled><option value="">Choose a second character</option></select></div>
+<button id="clear" class="primary" type="button">Show everyone</button>
+</div>
+<fieldset><legend>Relationship types · toggle to filter</legend><div class="filters" id="filters"></div></fieldset>
+<div class="workspace">
+<section class="graph-card" aria-label="Interactive relationship graph">
+<div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center selection</button><span id="scale"></span><span class="hint">Tap a character; scroll the graph to explore.</span></div>
+<div class="scroll-area" id="scroll"><svg id="graph" viewBox="0 174 1740 916" xmlns="http://www.w3.org/2000/svg" aria-label="Network of Love Actually characters">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b52248"/></marker></defs>
+<g id="edges"></g><g id="nodes"></g>
+</svg><noscript>Please enable JavaScript to explore this map.</noscript></div>
+</section>
+<aside class="details" aria-label="Selected character"><p class="eyebrow" id="kind">The whole ensemble</p><h2 id="detailTitle">Follow the connections</h2><p id="detailDesc">Select any character in the graph or the menu. Their connections will remain bright while the rest of the map fades. Then choose a second character to find a shortest path between them.</p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
+</div>
+</main>
+<footer>
+<p>Light boxes denote supporting characters. Dashed red lines distinguish crushes and flirtation; arrows indicate one-sided advances. Dotted ochre links connect storylines, not necessarily personal relationships.</p>
+<p>The Christmas pageant and Heathrow finale also bring storylines together; simply sharing a scene is not counted as a personal relationship. Original 2003 film, not the 2017 reunion short.</p>
+<p>Sources: <a href="https://www.netflix.com/tudum/articles/love-actually-cast-guide">Netflix Tudum’s cast guide</a> and <a href="https://www.universalpictures.com/movies/love-actually">Universal Pictures</a>. A manually curated relationship map.</p>
+</footer>
+<script>
+"use strict";
+// [id, x, y, name, actor/description, supporting, optional width]
+const characters = [
+["juliet",100,230,"Juliet","Keira Knightley"],["peter",300,230,"Peter","Chiwetel Ejiofor"],
+["mark",200,350,"Mark","Andrew Lincoln"],["jamie",535,230,"Jamie","Colin Firth"],
+["aurelia",735,230,"Aurélia","Lúcia Moniz"],["ex",535,350,"Jamie’s ex","Sienna Guillory",true],
+["brother",735,350,"Jamie’s brother","",true,174],["sarah",200,500,"Sarah","Laura Linney"],
+["michael",95,630,"Michael","Michael Fitzgerald",true],["karl",360,630,"Karl","Rodrigo Santoro"],
+["harry",650,500,"Harry","Alan Rickman"],["mia",650,680,"Mia","Heike Makatsch"],
+["karen",965,500,"Karen","Emma Thompson"],["children",965,690,"Daisy & Bernie","Harry & Karen’s children",true,174],
+["david",965,230,"David","Hugh Grant"],["natalie",1215,230,"Natalie","Martine McCutcheon"],
+["president",1515,230,"US President","Billy Bob Thornton",true,160],
+["daniel",1250,500,"Daniel","Liam Neeson"],["wife",1515,500,"Joanna (late wife)","Daniel’s wife",true,190],
+["carol",1515,365,"Carol","Claudia Schiffer",true],["sam",1250,695,"Sam","Thomas Brodie-Sangster",false,170],
+["joanna",1515,695,"Joanna","Olivia Olson"],["rufus",970,855,"Rufus","Rowan Atkinson"],
+["colin",445,835,"Colin","Kris Marshall"],["tony",445,1030,"Tony","Abdul Salis"],
+["john",130,900,"John","Martin Freeman"],["judy",130,1050,"Judy","Joanna Page"],
+["harriet",680,925,"Harriet","Shannon Elizabeth"],["carla",680,1050,"Carla","Denise Richards",true],
+["friends",920,1050,"US roommates","Stacey, Jeannie, Carol-Anne",true,185],
+["billy",1375,1010,"Billy Mack","Bill Nighy"],["joe",1645,1010,"Joe","Gregor Fisher"]
+].map(([id,x,y,name,actor,minor=false,w=142])=>({id,x,y,name,actor,minor,w,h:54}));
+const types = {
+ romance:{name:"Romance / couple",color:"#b52248"},
+ desire:{name:"Crush / flirt / affair",color:"#b52248"},
+ family:{name:"Family",color:"#285c9b"},
+ friend:{name:"Friendship",color:"#28744c"},
+ work:{name:"Work",color:"#656d78"},
+ link:{name:"Story connection",color:"#946014"}
+};
+// [from, to, type, description, label position, optional route waypoints, optional directed]
+// Edges describe connections, including some non-personal plot bridges.
+const relationships = [
+["juliet","peter","romance","newlyweds",[200,190]],
+["peter","mark","friend","best friends",[312,297]],
+["mark","juliet","desire","in love with",[93,302],[],true],
+["peter","jamie","friend","friends / wedding",[418,190]],
+["jamie","aurelia","romance","fall in love",[635,190]],
+["jamie","ex","romance","break up",[478,292]],
+["jamie","brother","family","brothers",[665,294]],
+["ex","brother","desire","affair",[635,390]],
+["mark","sarah","friend","friends",[256,427]],
+["sarah","michael","family","siblings",[102,560]],
+["sarah","karl","romance","mutual attraction",[314,557]],
+["sarah","harry","work","employee / boss",[425,481]],
+["karl","harry","work","creative director",[501,578]],
+["harry","mia","desire","flirtation / betrayal",[721,590]],
+["harry","karen","romance","married",[808,481]],
+["karen","children","family","mother",[1019,595]],
+["harry","children","family","father",[826,660],[[805,630],[860,690]]],
+["karen","david","family","siblings",[1022,373]],
+["david","natalie","romance","PM & staff; romance",[1091,190]],
+["president","natalie","desire","unwanted advance",[1365,190],[],true],
+["mia","natalie","link","next-door neighbors",[859,397],[[775,640],[775,397],[1100,397],[1100,260]]],
+["karen","daniel","friend","close friends",[1107,481]],
+["daniel","wife","family","widower",[1382,480]],
+["wife","sam","family","mother",[1469,602],[[1515,585],[1340,650]]],
+["daniel","sam","family","stepfather",[1195,597]],
+["sam","joanna","romance","school crush",[1380,716]],
+["daniel","carol","romance","new interest",[1381,416]],
+["harry","rufus","link","necklace sale",[825,785],[[805,540],[805,800]]],
+["rufus","sam","link","airport distraction",[1115,823],[[1130,855],[1190,786]]],
+["colin","mia","link","office delivery / flirt",[553,746]],
+["colin","peter","link","wedding catering",[443,427],[[445,790],[445,278]]],
+["colin","tony","friend","best friends",[500,931]],
+["colin","harriet","romance","returns with her",[586,851]],
+["harriet","carla","family","sisters",[730,987]],
+["harriet","friends","friend","roommates",[817,967]],
+["tony","carla","romance","meet at airport",[570,990]],
+["tony","john","work","film set",[288,935]],
+["tony","judy","work","film set",[287,1066]],
+["john","judy","romance","fall in love",[183,975]],
+["billy","joe","friend","manager & dearest friend",[1510,1057]],
+["billy","sam","link","TV / musical inspiration",[1370,874],[[1375,900],[1332,805]]]
+].map(([a,b,type,label,pos,via=[],directed=false],id)=>({a,b,type,label,pos,via,directed,id}));
+const byId=new Map(characters.map(c=>[c.id,c]));
+const $=id=>document.getElementById(id);
+const person=$("person"),target=$("target"),svg=$("graph"),scroll=$("scroll"),enabled=new Set(Object.keys(types));
+const ns="http://www.w3.org/2000/svg";
+function element(tag, attrs={}, content){
+ const el=document.createElementNS(ns,tag);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ if(content!==undefined)el.textContent=content;
+ return el;
+}
+function boundary(c,[x,y]){
+ const dx=x-c.x,dy=y-c.y;
+ const t=Math.min(dx?(c.w/2+2)/Math.abs(dx):Infinity,dy?(c.h/2+2)/Math.abs(dy):Infinity);
+ return[c.x+t*dx,c.y+t*dy];
+}
+for(const r of relationships){
+ const a=byId.get(r.a),b=byId.get(r.b);
+ const points=[[a.x,a.y],...r.via,[b.x,b.y]];
+ points[0]=boundary(a,points[1]);points[points.length-1]=boundary(b,points[points.length-2]);
+ const g=element("g",{class:"edge "+r.type,"data-id":r.id,style:"--c:"+types[r.type].color});
+ const line=element("path",{d:points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" ")});
+ if(r.directed)line.setAttribute("marker-end","url(#arrow)");
+ g.append(line,element("text",{x:r.pos[0],y:r.pos[1]},r.label));
+ g.append(element("title",{},a.name+" — "+b.name+": "+r.label));
+ $("edges").append(g);r.el=g;
+}
+for(const c of characters){
+ const g=element("g",{class:"node"+(c.minor?" minor":""),transform:"translate("+c.x+" "+c.y+")",role:"button",tabindex:"0","aria-label":c.name+(c.actor?", "+c.actor:""),"aria-pressed":"false","data-character":c.id});
+ g.append(element("rect",{x:-c.w/2,y:-27,width:c.w,height:c.h,rx:13}));
+ g.append(element("text",{class:"name",x:0,y:c.actor?-3:6},c.name));
+ if(c.actor)g.append(element("text",{class:"actor",x:0,y:14},c.actor));
+ g.addEventListener("click",()=>select(c.id,false));
+ g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();select(c.id,false)}});
+ $("nodes").append(g);c.el=g;
+}
+for(const c of [...characters].sort((a,b)=>a.name.localeCompare(b.name))){
+ for(const menu of[person,target]){
+  const opt=document.createElement("option");opt.value=c.id;opt.textContent=c.name;menu.append(opt);
+ }
+}
+for(const [k,t] of Object.entries(types)){
+ const label=document.createElement("label");label.className="filter";
+ const input=document.createElement("input");input.type="checkbox";input.checked=true;input.value=k;
+ input.addEventListener("change",()=>{input.checked?enabled.add(k):enabled.delete(k);render()});
+ const sw=document.createElement("span");sw.className="swatch "+k;sw.style.setProperty("--c",t.color);sw.setAttribute("aria-hidden","true");
+ label.append(input,sw,document.createTextNode(t.name));$("filters").append(label);
+}
+let selected="",destination="",zoom=null;
+const activeEdges=()=>relationships.filter(e=>enabled.has(e.type));
+function shortestPath(start,end){
+ // For connectivity, arrows may be traversed in either direction. They still indicate one-sided desire in the drawing.
+ const queue=[start],prev=new Map([[start,null]]),edges=activeEdges();
+ while(queue.length){
+  const at=queue.shift();if(at===end)break;
+  for(const r of edges){
+   const next=r.a===at?r.b:r.b===at?r.a:null;
+   if(next&&!prev.has(next)){prev.set(next,{at,r});queue.push(next)}
+  }
+ }
+ if(!prev.has(end))return null;
+ const ids=[end],route=[];let at=end;
+ while(prev.get(at)){const p=prev.get(at);route.unshift(p.r);ids.unshift(p.at);at=p.at}
+ return {ids,route};
+}
+function select(id,center){
+ selected=id;destination="";person.value=id;target.value="";
+ target.disabled=!id;[...target.options].forEach(o=>o.disabled=!!id&&o.value===id);
+ render();if(center&&id)centerOn(id,true);
+}
+function textLine(container,tag,text,cls){const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=text;container.append(node);return node}
+function render(){
+ const edges=activeEdges(),incident=edges.filter(e=>e.a===selected||e.b===selected),path=selected&&destination?shortestPath(selected,destination):null;
+ const hotEdges=new Set(destination?(path?path.route.map(e=>e.id):[]):incident.map(e=>e.id));
+ const hotNodes=new Set(destination?(path?path.ids:[selected,destination]):[selected,...incident.map(e=>e.a===selected?e.b:e.a)]);
+ for(const e of relationships){
+  e.el.classList.toggle("off",!enabled.has(e.type));e.el.classList.toggle("dim",!!selected&&!hotEdges.has(e.id));e.el.classList.toggle("hot",!!selected&&hotEdges.has(e.id));
+ }
+ for(const c of characters){
+  c.el.classList.toggle("dim",!!selected&&!hotNodes.has(c.id));c.el.classList.toggle("hot",!!selected&&hotNodes.has(c.id));
+  c.el.classList.toggle("selected",c.id===selected);c.el.classList.toggle("target",c.id===destination);c.el.setAttribute("aria-pressed",String(c.id===selected));
+ }
+ $("focus").disabled=!selected;$("connections").replaceChildren();$("pathText").hidden=!destination;
+ if(!selected){
+  $("kind").textContent="The whole ensemble";$("detailTitle").textContent="Follow the connections";
+  $("detailDesc").textContent=characters.length+" character groups, "+edges.length+" visible connections. Pick a character to illuminate their immediate circle, or choose two to find a shortest path.";
+  return;
+ }
+ const c=byId.get(selected);
+ $("kind").textContent=c.minor?"Supporting character":"Character";
+ $("detailTitle").textContent=c.name;
+ $("detailDesc").textContent=(c.actor?c.actor+" · ":"")+incident.length+" visible connection"+(incident.length===1?"":"s");
+ for(const r of incident){
+  const other=byId.get(r.a===selected?r.b:r.a),li=document.createElement("li"),button=document.createElement("button");
+  button.type="button";
+  const sw=document.createElement("span");sw.className="swatch "+r.type;sw.style.setProperty("--c",types[r.type].color);sw.setAttribute("aria-hidden","true");
+  const copy=document.createElement("span");copy.className="connection-copy";
+  textLine(copy,"strong",other.name);textLine(copy,"small",r.label+(r.directed?(r.a===selected?" →":" ←"):""));
+  button.append(sw,copy);button.addEventListener("click",()=>select(other.id,true));li.append(button);$("connections").append(li);
+ }
+ if(destination){
+  const p=$("pathText");p.replaceChildren();
+  if(path){textLine(p,"strong",path.route.length+" connection"+(path.route.length===1?"":"s")+" · shortest path");
+   const row=document.createElement("div");row.textContent=path.ids.map(id=>byId.get(id).name).join(" → ");p.append(row);
+   const breakdown=document.createElement("ol");breakdown.style.paddingLeft="1.2em";breakdown.style.marginBottom="0";
+   path.route.forEach((edge,i)=>textLine(breakdown,"li",byId.get(path.ids[i]).name+" / "+byId.get(path.ids[i+1]).name+": "+edge.label));p.append(breakdown);
+  }else{p.textContent="No path with the current filters. Try turning on additional relationship types."}
+ }
+}
+function fit(){zoom=null;svg.style.width="100%";svg.style.minWidth="0";scroll.scrollTo(0,0);scaleText()}
+function scaleText(){$("scale").textContent=Math.round(svg.clientWidth/1740*100)+"%"}
+function zoomBy(factor){
+ const old=svg.getBoundingClientRect().width,ratio=old/1740;
+ const newZoom=Math.max(.1,Math.min(2,ratio*factor));zoom=newZoom;
+ const cx=(scroll.scrollLeft+scroll.clientWidth/2)/old,cy=(scroll.scrollTop+scroll.clientHeight/2)/(old*916/1740);
+ svg.style.minWidth="0";svg.style.width=(1740*newZoom)+"px";
+ scroll.scrollLeft=cx*1740*newZoom-scroll.clientWidth/2;scroll.scrollTop=cy*916*newZoom-scroll.clientHeight/2;scaleText();
+}
+function centerOn(id,ensureReadable=false){
+ const c=byId.get(id);
+ if(ensureReadable&&svg.clientWidth<1000){zoom=.8;svg.style.minWidth="0";svg.style.width=(1740*zoom)+"px";scaleText()}
+ let ratio=svg.clientWidth/1740;
+ scroll.scrollTo({left:c.x*ratio-scroll.clientWidth/2,top:(c.y-174)*ratio-scroll.clientHeight/2,behavior:"auto"});
+}
+person.addEventListener("change",()=>select(person.value,true));
+target.addEventListener("change",()=>{destination=target.value;render()});
+$("clear").addEventListener("click",()=>{select("",false);for(const input of $("filters").querySelectorAll("input")){input.checked=true;enabled.add(input.value)}render();fit()});
+$("minus").addEventListener("click",()=>zoomBy(.8));$("plus").addEventListener("click",()=>zoomBy(1.25));$("fit").addEventListener("click",fit);
+$("focus").addEventListener("click",()=>selected&&centerOn(selected,true));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selected)select("",false)});
+render();scaleText();window.addEventListener("resize",scaleText);
+</script>
+</body>
+</html>
