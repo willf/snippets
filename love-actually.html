@@ -12,11 +12,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-
 a{color:var(--friend)}
 a:hover{text-decoration-thickness:2px}
 header,main,footer{max-width:1740px;margin:auto;padding-inline:clamp(16px,3vw,48px)}
-header{padding-top:24px}
+header{padding-top:16px}
 .topline{display:flex;justify-content:space-between;gap:1rem;align-items:center;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .topline a{text-transform:none;letter-spacing:0;font-weight:600}
-h1{color:var(--red);font-family:Georgia,serif;font-weight:900;line-height:.98;margin:24px 0 10px;font-size:clamp(2.7rem,7vw,5.3rem);letter-spacing:-.055em}
-.dek{color:#4f6459;max-width:780px;margin:0 0 18px;font-size:clamp(1rem,1.5vw,1.15rem)}
+h1{color:var(--red);font-family:Georgia,serif;font-weight:900;line-height:.98;margin:16px 0 7px;font-size:clamp(2.7rem,6vw,4.5rem);letter-spacing:-.055em}
+.dek{color:#4f6459;max-width:780px;margin:0 0 12px;font-size:clamp(1rem,1.5vw,1.15rem)}
 .controls{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:end;border-block:1px solid var(--line);padding:13px 0;margin-bottom:14px}
 .control{display:grid;gap:4px;min-width:165px;flex:1}
 .control label,fieldset legend{font-size:.76rem;font-weight:750;text-transform:uppercase;letter-spacing:.065em;color:var(--muted)}
@@ -39,7 +39,6 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 .graph-card,.details{background:#fffdf7;border:1px solid var(--line);border-radius:11px;overflow:hidden}
 .graph-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
 .graph-toolbar button{min-height:36px;font-size:1rem;padding:2px 12px}
-.graph-toolbar .hint{margin-left:auto}
 .scroll-area{overflow:auto;max-height:76vh;min-height:240px;overscroll-behavior:contain;scrollbar-color:#a9aa98 #f7f1e6;background:var(--paper)}
 #graph{display:block;width:100%;height:auto;min-width:980px;touch-action:auto}
 .edge{transition:opacity .15s}
@@ -60,7 +59,7 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 .node.target rect{stroke:var(--family);stroke-width:4;fill:#edf5ff}
 .node.hot:not(.selected):not(.target) rect{stroke:var(--friend);stroke-width:2.9}
 .node:hover rect,.node:focus-visible rect{stroke:#946014;stroke-width:4}
-.details{padding:18px 17px;min-height:260px}
+.details{padding:18px 17px;min-height:auto}
 .eyebrow{color:var(--red);font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 5px}
 .details h2{font-family:Georgia,serif;font-size:1.7rem;line-height:1.1;margin:0 0 8px}
 .details p{font-size:.91rem;color:#536056;margin:4px 0 14px}
@@ -75,8 +74,8 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 footer{font-size:.82rem;color:#62685e;padding-top:16px;padding-bottom:25px}
 footer p{margin:5px 0}
 noscript{display:block;color:var(--red);padding:1rem}
-@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr)}.details{grid-row:1;min-height:auto}#connections{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.graph-toolbar .hint{margin-left:0;flex:1}.scroll-area{max-height:64vh}}
-@media(max-width:540px){header,main,footer{padding-inline:12px}.topline{font-size:.7rem}.control{min-width:140px}.controls{gap:7px}.filter{padding:5px 9px;gap:5px;font-size:.76rem}.swatch{width:19px}.graph-toolbar{padding:7px;font-size:.73rem}.details{padding:14px}.graph-toolbar .hint{flex-basis:100%}#graph{min-width:860px}}
+@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr)}.details{grid-row:1;min-height:auto}#connections{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.scroll-area{max-height:64vh}}
+@media(max-width:540px){header,main,footer{padding-inline:12px}.topline{font-size:.7rem}.control{min-width:140px}.controls{gap:7px}.filter{padding:5px 9px;gap:5px;font-size:.76rem}.swatch{width:19px}.graph-toolbar{padding:7px;font-size:.73rem}.details{padding:14px}#graph{min-width:860px}}
 @media(prefers-reduced-motion:reduce){.node,.edge{transition:none}}
 @media print{.controls,.filters,.graph-toolbar,.details,.topline{display:none}.workspace{display:block}.scroll-area{overflow:visible;max-height:none}#graph{width:100%!important;min-width:0!important}.node,.edge{opacity:1!important}.edge.off{display:initial}}
 </style>
@@ -85,30 +84,29 @@ noscript{display:block;color:var(--red);padding:1rem}
 <header>
 <div class="topline"><a href="index.html">← All snippets</a><span>Christmas in London · 2003</span></div>
 <h1>LOVE ACTUALLY</h1>
-<p class="dek">A character relationship map. Follow the romances, families, friendships and surprising bridges between the film’s stories. <strong>Spoilers throughout.</strong></p>
+<p class="dek">Character relationships · Spoilers</p>
 </header>
 <main>
 <div class="controls">
-<div class="control"><label for="person">Explore a character</label><select id="person"><option value="">All characters</option></select></div>
-<div class="control"><label for="target">Trace a path to</label><select id="target" disabled><option value="">Choose a second character</option></select></div>
-<button id="clear" class="primary" type="button">Show everyone</button>
+<div class="control"><label for="person">Character</label><select id="person"><option value="">All characters</option></select></div>
+<div class="control"><label for="target">Path to</label><select id="target" disabled><option value="">Select another character</option></select></div>
+<button id="clear" class="primary" type="button">Reset</button>
 </div>
-<fieldset><legend>Relationship types · toggle to filter</legend><div class="filters" id="filters"></div></fieldset>
+<fieldset><legend>Relationships</legend><div class="filters" id="filters"></div></fieldset>
 <div class="workspace">
 <section class="graph-card" aria-label="Interactive relationship graph">
-<div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center selection</button><span id="scale"></span><span class="hint">Tap a character; scroll the graph to explore.</span></div>
+<div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center</button><span id="scale"></span></div>
 <div class="scroll-area" id="scroll"><svg id="graph" viewBox="0 174 1740 916" xmlns="http://www.w3.org/2000/svg" aria-label="Network of Love Actually characters">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b52248"/></marker></defs>
 <g id="edges"></g><g id="nodes"></g>
 </svg><noscript>Please enable JavaScript to explore this map.</noscript></div>
 </section>
-<aside class="details" aria-label="Selected character"><p class="eyebrow" id="kind">The whole ensemble</p><h2 id="detailTitle">Follow the connections</h2><p id="detailDesc">Select any character in the graph or the menu. Their connections will remain bright while the rest of the map fades. Then choose a second character to find a shortest path between them.</p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
+<aside class="details" aria-label="Selected character"><p class="eyebrow" id="kind">Overview</p><h2 id="detailTitle">Select a character</h2><p id="detailDesc">Choose a second character to trace a path.</p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
 </div>
 </main>
 <footer>
-<p>Light boxes denote supporting characters. Dashed red lines distinguish crushes and flirtation; arrows indicate one-sided advances. Dotted ochre links connect storylines, not necessarily personal relationships.</p>
-<p>The Christmas pageant and Heathrow finale also bring storylines together; simply sharing a scene is not counted as a personal relationship. Original 2003 film, not the 2017 reunion short.</p>
-<p>Sources: <a href="https://www.netflix.com/tudum/articles/love-actually-cast-guide">Netflix Tudum’s cast guide</a> and <a href="https://www.universalpictures.com/movies/love-actually">Universal Pictures</a>. A manually curated relationship map.</p>
+<p>Light boxes: supporting cast. Arrows: one-sided advances. Dotted lines: plot connections.</p>
+<p>Sources: <a href="https://www.netflix.com/tudum/articles/love-actually-cast-guide">Netflix Tudum’s cast guide</a> and <a href="https://www.universalpictures.com/movies/love-actually">Universal Pictures</a>. Original 2003 film.</p>
 </footer>
 <script>
 "use strict";
@@ -268,8 +266,8 @@ function render(){
  }
  $("focus").disabled=!selected;$("connections").replaceChildren();$("pathText").hidden=!destination;
  if(!selected){
-  $("kind").textContent="The whole ensemble";$("detailTitle").textContent="Follow the connections";
-  $("detailDesc").textContent=characters.length+" character groups, "+edges.length+" visible connections. Pick a character to illuminate their immediate circle, or choose two to find a shortest path.";
+  $("kind").textContent="Overview";$("detailTitle").textContent="Select a character";
+  $("detailDesc").textContent=characters.length+" character groups · "+edges.length+" connections. Choose two to trace a path.";
   return;
  }
  const c=byId.get(selected);
