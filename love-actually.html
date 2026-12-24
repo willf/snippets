@@ -36,6 +36,8 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 .swatch.desire{border-top-style:dashed}
 .swatch.link{border-top-style:dotted}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
+.workspace:not(.has-selection){grid-template-columns:minmax(0,1fr)}
+.details[hidden]{display:none}
 .graph-card,.details{background:#fffdf7;border:1px solid var(--line);border-radius:11px;overflow:hidden}
 .graph-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
 .graph-toolbar button{min-height:36px;font-size:1rem;padding:2px 12px}
@@ -93,7 +95,7 @@ noscript{display:block;color:var(--red);padding:1rem}
 <button id="clear" class="primary" type="button">Reset</button>
 </div>
 <fieldset><legend>Relationships</legend><div class="filters" id="filters"></div></fieldset>
-<div class="workspace">
+<div class="workspace" id="workspace">
 <section class="graph-card" aria-label="Interactive relationship graph">
 <div class="graph-toolbar"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit graph</button><button id="focus" disabled>Center</button><span id="scale"></span></div>
 <div class="scroll-area" id="scroll"><svg id="graph" viewBox="0 174 1740 916" xmlns="http://www.w3.org/2000/svg" aria-label="Network of Love Actually characters">
@@ -101,7 +103,7 @@ noscript{display:block;color:var(--red);padding:1rem}
 <g id="edges"></g><g id="nodes"></g>
 </svg><noscript>Please enable JavaScript to explore this map.</noscript></div>
 </section>
-<aside class="details" aria-label="Selected character"><p class="eyebrow" id="kind">Overview</p><h2 id="detailTitle">Select a character</h2><p id="detailDesc">Choose a second character to trace a path.</p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
+<aside class="details" id="details" aria-label="Selected character" hidden><p class="eyebrow" id="kind"></p><h2 id="detailTitle"></h2><p id="detailDesc"></p><ul id="connections"></ul><div id="pathText" hidden aria-live="polite"></div></aside>
 </div>
 </main>
 <footer>
@@ -253,6 +255,8 @@ function select(id,center){
 }
 function textLine(container,tag,text,cls){const node=document.createElement(tag);if(cls)node.className=cls;node.textContent=text;container.append(node);return node}
 function render(){
+ $("workspace").classList.toggle("has-selection",!!selected);$("details").hidden=!selected;
+ scaleText();
  const edges=activeEdges(),incident=edges.filter(e=>e.a===selected||e.b===selected),path=selected&&destination?shortestPath(selected,destination):null;
  const hotEdges=new Set(destination?(path?path.route.map(e=>e.id):[]):incident.map(e=>e.id));
  const hotNodes=new Set(destination?(path?path.ids:[selected,destination]):[selected,...incident.map(e=>e.a===selected?e.b:e.a)]);
@@ -264,11 +268,7 @@ function render(){
   c.el.classList.toggle("selected",c.id===selected);c.el.classList.toggle("target",c.id===destination);c.el.setAttribute("aria-pressed",String(c.id===selected));
  }
  $("focus").disabled=!selected;$("connections").replaceChildren();$("pathText").hidden=!destination;
- if(!selected){
-  $("kind").textContent="Overview";$("detailTitle").textContent="Select a character";
-  $("detailDesc").textContent=characters.length+" character groups · "+edges.length+" connections. Choose two to trace a path.";
-  return;
- }
+ if(!selected)return;
  const c=byId.get(selected);
  $("kind").textContent=c.minor?"Supporting character":"Character";
  $("detailTitle").textContent=c.name;
