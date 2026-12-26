@@ -89,7 +89,7 @@ function rankRows(){
 function refreshRanks(){
  $('rankRows').innerHTML=rankRows()
  $('sortButtons').innerHTML=measures.map(({key})=>'<button data-key="'+key+'" aria-pressed="'+(key===sortKey)+'">'+titleCase(key)+'</button>').join('')
- $('rankScope').textContent=gospel+(withGenes()?' + genealogies':'')+' · '+view+' · '+scores.size+' entries'
+ $('rankScope').textContent=captions[gospel]+(withGenes()?' + genealogies':'')+' · '+view+' · '+scores.size+' entries'
  $('rankScroll').scrollTop=0
 }
 function stats(x){
@@ -101,7 +101,7 @@ $('closeRanks').onclick=()=>$('ranking').close()
 $('sortButtons').onclick=e=>{if(e.target.dataset.key){sortKey=e.target.dataset.key;refreshRanks()}}
 $('rankRows').onclick=e=>{if(e.target.dataset.person){$('ranking').close();selectName(e.target.dataset.person);$('workspace').scrollIntoView({block:'nearest'})}}
 
-const captions={Both:'Both ∪ Union',Intersection:'∩ Intersection',Matthew:'Matthew',Luke:'Luke'}
+const captions={Both:'In Either',Intersection:'In Both',Matthew:'Matthew',Luke:'Luke'}
 let matthew,luke,shared,commonEdges
 const storyMap=maps[overview]
 const withGenes=()=>$('ancestry').checked
